@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Robo Deebo · Ecosystem Hub</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    .hub { padding: 48px 0 96px; }
+    .status-pill { display:inline-block; padding:4px 10px; border-radius:999px; font-size:.75rem; font-weight:700; }
+    .status-up { background:rgba(46,204,113,.15); color:#2ecc71; border:1px solid rgba(46,204,113,.4); }
+    .status-down { background:rgba(231,76,60,.15); color:#e74c3c; border:1px solid rgba(231,76,60,.4); }
+    .status-open { background:rgba(241,196,15,.15); color:#f1c40f; border:1px solid rgba(241,196,15,.4); }
+    .site-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:24px; display:flex; flex-direction:column; gap:10px; }
+    .site-card h3 { margin:0; font-size:1.05rem; }
+    .site-card .meta { color:var(--text-muted); font-size:.85rem; }
+    .site-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:16px; margin-top:32px; }
+    .backend-box { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:24px; margin-top:32px; }
+    .backend-box h3 { margin-top:0; }
+    .code { font-family:"JetBrains Mono",monospace; font-size:.8rem; background:var(--bg); padding:12px; border-radius:8px; overflow:auto; border:1px solid var(--border); white-space:pre; }
+    .conn { display:flex; gap:10px; flex-wrap:wrap; margin-top:18px; }
+  </style>
+</head>
+<body>
+  <header class="nav">
+    <a class="brand" href="index.html"><span class="brand-mark"></span><span class="brand-name">ROBO DEEBO</span></a>
+    <nav class="nav-links">
+      <a href="index.html">Front door</a>
+      <a href="ecosystem.html" class="active">Ecosystem</a>
+    </nav>
+    <a class="btn btn-ghost" href="#status">Live status</a>
+  </header>
+
+  <main class="hub">
+    <div class="wrap">
+      <p class="eyebrow">ECOSYSTEM HUB</p>
+      <h1>One front door, every Robo Deebo surface.</h1>
+      <p class="section-lead">The marketing site and the copilot beta — aggregated, monitored, and linked from a single resilient control plane.</p>
+
+      <div id="status" class="site-grid">
+        <p class="muted">Loading status…</p>
+      </div>
+
+      <div class="backend-box">
+        <h3>How the fusion works</h3>
+        <p class="section-lead">The orchestrator runs health checks against every site with retries and a circuit breaker, exposes a unified <code>/api/status</code>, and proxies optional agent calls (CREAO, OpenCode). It degrades gracefully when a backend is down.</p>
+        <div class="code">cd backend
+npm install
+cp .env.example .env
+npm start
+# orchestrator: http://127.0.0.1:4097
+# status:      http://127.0.0.1:4097/api/status</div>
+        <div class="conn">
+          <a class="btn btn-secondary" href="http://127.0.0.1:4097/api/status" target="_blank" rel="noopener">Open status API</a>
+          <a class="btn btn-secondary" href="http://127.0.0.1:4097/health" target="_blank" rel="noopener">Orchestrator health</a>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const BASE = window.location.origin;
+    const statusEl = document.getElementById('status');
+    function pill(s){ if(s==='up')return'<span class="status-pill status-up">UP</span>';
+      if(s==='circuit-open')return'<span class="status-pill status-open">CIRCUIT OPEN</span>';
+      return'<span class="status-pill status-down">DOWN</span>'; }
+    async function load(){
+      try {
+        const r = await fetch(BASE+'/api/status');
+        const d = await r.json();
+        statusEl.innerHTML = d.sites.map(s => `
+          <div class="site-card">
+            <h3>${s.name}</h3>
+            <div class="meta">${s.url}</div>
+            <div>${pill(s.status)} ${s.latencyMs?'<span class="meta"> · '+s.latencyMs+'ms</span>':''}</div>
+            ${s.httpStatus?'<div class="meta">HTTP '+s.httpStatus+'</div>':''}
+            ${s.error?'<div class="meta" style="color:#e74c3c">'+s.error+'</div>':''}
+            <div style="margin-top:6px"><a class="btn btn-secondary" href="${s.url}" target="_blank" rel="noopener">Visit</a></div>
+          </div>`).join('');
+      } catch(e){
+        statusEl.innerHTML = '<p class="muted">Orchestrator offline. Start it with the commands below.</p>';
+      }
+    }
+    load(); setInterval(load, 15000);
+  </script>
+</body>
+</html>
