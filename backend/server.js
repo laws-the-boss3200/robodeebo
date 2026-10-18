@@ -8,6 +8,8 @@ const PORT = process.env.PORT || 4097;
 const OPENCODE_URL = (process.env.OPENCODE_URL || 'http://127.0.0.1:4096').replace(/\/$/, '');
 const CREAO_RUN_URL = process.env.CREAO_RUN_URL || ''; // full runs endpoint
 const CREAO_API_KEY = process.env.CREAO_API_KEY || '';
+const ALPHASIGNAL_BASE_URL = (process.env.ALPHASIGNAL_BASE_URL || '').replace(/\/$/, ''); // e.g. https://api.alphasignal.ai
+const ALPHASIGNAL_API_KEY = process.env.ALPHASIGNAL_API_KEY || '';
 const CHECK_INTERVAL_MS = Number(process.env.CHECK_INTERVAL_MS || 60000);
 const REQUEST_TIMEOUT_MS = Number(process.env.REQUEST_TIMEOUT_MS || 8000);
 
@@ -60,11 +62,11 @@ function breakerFailure(key) {
   }
 }
 
-async function fetchWithTimeout(url, ms) {
+async function fetchWithTimeout(url, ms, options = {}) {
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), ms);
   try {
-    const res = await fetch(url, { signal: ctrl.signal, redirect: 'follow' });
+    const res = await fetch(url, { ...options, signal: ctrl.signal, redirect: 'follow' });
     return res;
   } finally {
     clearTimeout(t);
@@ -156,6 +158,41 @@ app.post('/api/creao/run', async (req, res) => {
   }
 });
 
+// ---- AlphaSignal connector (env-driven; inactive until a base URL is set) ----
+app.use('/api/alphasignal', async (req, res) => {
+  if (!ALPHASIGNAL_BASE_URL) {
+    return res.status(501).json({ ok: false, configured: false, error: 'ALPHASIGNAL_BASE_URL not configured' });
+  }
+  const sub = (req.path || '/').replace(/^\/+/, '');
+  if (sub === 'health' || sub === '') {
+    try {
+      const r = await fetchWithTimeout(ALPHASIGNAL_BASE_URL + '/health', REQUEST_TIMEOUT_MS);
+      const text = await r.text();
+      let body; try { body = JSON.parse(text); } catch { body = { raw: text }; }
+      return res.json({ ok: r.ok, configured: true, status: r.status, body, url: ALPHASIGNAL_BASE_URL });
+    } catch (e) {
+      return res.status(502).json({ ok: false, configured: true, error: String(e.message || e), url: ALPHASIGNAL_BASE_URL });
+    }
+  }
+  const qs = new URLSearchParams(req.query).toString();
+  const target = ALPHASIGNAL_BASE_URL + '/' + sub + (qs ? '?' + qs : '');
+  try {
+    const headers = {};
+    if (ALPHASIGNAL_API_KEY) headers.Authorization = 'Bearer ' + ALPHASIGNAL_API_KEY;
+    const init = { method: req.method, headers };
+    if (!['GET', 'HEAD'].includes(req.method)) {
+      headers['Content-Type'] = 'application/json';
+      init.body = JSON.stringify(req.body || {});
+    }
+    const r = await fetchWithTimeout(target, REQUEST_TIMEOUT_MS, init);
+    const text = await r.text();
+    let body; try { body = JSON.parse(text); } catch { body = { raw: text }; }
+    res.status(r.status).json({ ok: r.ok, status: r.status, body });
+  } catch (e) {
+    res.status(502).json({ ok: false, error: String(e.message || e) });
+  }
+});
+
 // ---- OpenCode health proxy ----
 app.get('/api/opencode/health', async (_req, res) => {
   try {
@@ -177,6 +214,7 @@ if (require.main === module) {
     console.log(`Robo Deebo orchestrator listening on http://127.0.0.1:${PORT}`);
     console.log(`OpenCode target: ${OPENCODE_URL}`);
     console.log(`CREAO runs: ${CREAO_RUN_URL || '(not configured)'}`);
+    console.log(`AlphaSignal: ${ALPHASIGNAL_BASE_URL || '(not configured)'}`);
   });
 }
 module.exports = app;
