@@ -24,7 +24,7 @@ const SITES = [
   {
     key: 'robodeebo-front',
     name: 'Robo Deebo · Front Door',
-    url: 'https://robodeebo.relumesite.ai',
+    url: 'https://robodeebo.vercel.app',
     critical: true,
   },
   {

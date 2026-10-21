@@ -3,7 +3,6 @@
 Robo Deebo front door, ecosystem status page, and orchestrator API.
 
 - Front door: https://robodeebo.vercel.app
-- Marketing host: https://robodeebo.relumesite.ai
 - Ecosystem status: https://robodeebo.vercel.app/ecosystem.html
 - API health: https://robodeebo.vercel.app/api/health
 - Vercel project: `robodeebo` (pushes to `main` auto-deploy)
