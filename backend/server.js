@@ -164,7 +164,7 @@ app.post('/api/invite', async (req, res) => {
     id: crypto.randomUUID(),
     name,
     email,
-    source: 'robodeebo.space',
+    source: req.get('host') || 'robodeebo.vercel.app',
     createdAt: new Date().toISOString(),
   };
   invites.push(record);

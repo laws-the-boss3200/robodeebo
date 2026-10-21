@@ -2,16 +2,22 @@
 
 Robo Deebo front door, ecosystem status page, and orchestrator API.
 
-- Front door: https://robodeebo.space
-- Ecosystem status: https://robodeebo.space/ecosystem.html
-- API health: https://robodeebo.space/api/health
+- Front door: https://robodeebo.vercel.app
+- Marketing host: https://robodeebo.relumesite.ai
+- Ecosystem status: https://robodeebo.vercel.app/ecosystem.html
+- API health: https://robodeebo.vercel.app/api/health
 - Vercel project: `robodeebo` (pushes to `main` auto-deploy)
+
+> `robodeebo.space` is configured in Vercel but does not currently resolve in
+> public DNS. Use the `vercel.app` URL until the domain is registered and its
+> DNS records point at Vercel.
 
 ## Layout
 
 ```text
 index.html        Marketing site + private-beta invite form
 ecosystem.html    Live status of every Robo Deebo surface
+privacy.html      Privacy policy for invite data
 script.js         Nav highlighting + invite form submission
 styles.css        Site styles
 backend/server.js Express orchestrator (also deployed as a Vercel function)
@@ -63,9 +69,9 @@ the same Express app.
 ## Verification
 
 ```bash
-curl -s https://robodeebo.space/api/health
-curl -s https://robodeebo.space/api/status
-curl -s -X POST https://robodeebo.space/api/invite \
+curl -s https://robodeebo.vercel.app/api/health
+curl -s https://robodeebo.vercel.app/api/status
+curl -s -X POST https://robodeebo.vercel.app/api/invite \
   -H "Content-Type: application/json" \
   -d '{"name":"Test","email":"test@example.com"}'
 ```
