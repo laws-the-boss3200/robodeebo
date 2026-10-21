@@ -1,4 +1,8 @@
 require('dotenv').config();
+const crypto = require('crypto');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
 const express = require('express');
 const helmet = require('helmet');
 const cors = require('cors');
@@ -12,6 +16,8 @@ const ALPHASIGNAL_BASE_URL = (process.env.ALPHASIGNAL_BASE_URL || '').replace(/\
 const ALPHASIGNAL_API_KEY = process.env.ALPHASIGNAL_API_KEY || '';
 const CHECK_INTERVAL_MS = Number(process.env.CHECK_INTERVAL_MS || 60000);
 const REQUEST_TIMEOUT_MS = Number(process.env.REQUEST_TIMEOUT_MS || 8000);
+const INVITE_STORE_PATH = process.env.INVITE_STORE_PATH || path.join(os.tmpdir(), 'robodeebo-invites.jsonl');
+const INVITE_WEBHOOK_URL = process.env.INVITE_WEBHOOK_URL || '';
 
 // ---- Site registry (the two Robo Deebo surfaces) ----
 const SITES = [
@@ -127,8 +133,75 @@ app.use(express.json({ limit: '1mb' }));
 const limiter = rateLimit({ windowMs: 60_000, max: 120 });
 app.use('/api/', limiter);
 
-app.get('/health', (_req, res) => {
+app.get(['/health', '/api/health'], (_req, res) => {
   res.json({ ok: true, service: 'robodeebo-orchestrator', uptime: process.uptime(), now: Date.now() });
+});
+
+// ---- Private beta invite capture ----
+const invites = [];
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+app.post('/api/invite', async (req, res) => {
+  const name = String(req.body && req.body.name ? req.body.name : '').trim();
+  const email = String(req.body && req.body.email ? req.body.email : '').trim().toLowerCase();
+
+  if (!name || name.length > 100) {
+    return res.status(400).json({ ok: false, error: 'Please provide a name (100 characters max).' });
+  }
+  if (!email || email.length > 254 || !EMAIL_RE.test(email)) {
+    return res.status(400).json({ ok: false, error: 'Please provide a valid email address.' });
+  }
+  if (invites.some((entry) => entry.email === email)) {
+    return res.status(200).json({
+      ok: true,
+      queued: true,
+      duplicate: true,
+      message: 'You are already on the invite list. Watch your inbox.',
+    });
+  }
+
+  const record = {
+    id: crypto.randomUUID(),
+    name,
+    email,
+    source: 'robodeebo.space',
+    createdAt: new Date().toISOString(),
+  };
+  invites.push(record);
+
+  let stored = false;
+  try {
+    await fs.promises.mkdir(path.dirname(INVITE_STORE_PATH), { recursive: true });
+    await fs.promises.appendFile(INVITE_STORE_PATH, JSON.stringify(record) + '\n', 'utf8');
+    stored = true;
+  } catch (e) {
+    console.warn('invite store write failed:', String(e.message || e));
+  }
+
+  let forwarded = false;
+  if (INVITE_WEBHOOK_URL) {
+    try {
+      const r = await fetchWithTimeout(INVITE_WEBHOOK_URL, REQUEST_TIMEOUT_MS, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ event: 'robodeebo.invite', ...record }),
+      });
+      forwarded = r.ok;
+      if (!r.ok) console.warn('invite webhook returned HTTP', r.status);
+    } catch (e) {
+      console.warn('invite webhook failed:', String(e.message || e));
+    }
+  }
+
+  console.log('invite_request ' + JSON.stringify({ id: record.id, email: record.email, stored, forwarded }));
+  return res.status(202).json({
+    ok: true,
+    queued: true,
+    duplicate: false,
+    stored,
+    forwarded,
+    message: 'You are on the list. Watch your inbox for your invite.',
+  });
 });
 
 app.get('/api/sites', (_req, res) => {
@@ -206,7 +279,6 @@ app.get('/api/opencode/health', async (_req, res) => {
 });
 
 // ---- Static hub (optional) ----
-const path = require('path');
 app.use(express.static(path.join(__dirname, '..')));
 
 if (require.main === module) {

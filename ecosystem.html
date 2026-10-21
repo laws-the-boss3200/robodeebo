@@ -46,15 +46,16 @@
       <div class="backend-box">
         <h3>How the fusion works</h3>
         <p class="section-lead">The orchestrator runs health checks against every site with retries and a circuit breaker, exposes a unified <code>/api/status</code>, and proxies optional agent calls (CREAO, OpenCode, AlphaSignal). It degrades gracefully when a backend is down.</p>
-        <div class="code">cd backend
+        <div class="code"># local dev
+cd backend
 npm install
 cp .env.example .env
 npm start
-# orchestrator: http://127.0.0.1:4097
-# status:      http://127.0.0.1:4097/api/status</div>
+# local orchestrator: http://127.0.0.1:4097
+# production status:  /api/status</div>
         <div class="conn">
-          <a class="btn btn-secondary" href="http://127.0.0.1:4097/api/status" target="_blank" rel="noopener">Open status API</a>
-          <a class="btn btn-secondary" href="http://127.0.0.1:4097/health" target="_blank" rel="noopener">Orchestrator health</a>
+          <a class="btn btn-secondary" href="/api/status" target="_blank" rel="noopener">Open status API</a>
+          <a class="btn btn-secondary" href="/health" target="_blank" rel="noopener">Orchestrator health</a>
         </div>
       </div>
     </div>
@@ -80,7 +81,7 @@ npm start
             <div style="margin-top:6px"><a class="btn btn-secondary" href="${s.url}" target="_blank" rel="noopener">Visit</a></div>
           </div>`).join('');
       } catch(e){
-        statusEl.innerHTML = '<p class="muted">Orchestrator offline. Start it with the commands below.</p>';
+        statusEl.innerHTML = '<p class="muted">Orchestrator offline. The status API is temporarily unavailable.</p>';
       }
     }
     load(); setInterval(load, 15000);

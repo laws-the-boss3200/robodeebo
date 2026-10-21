@@ -316,7 +316,7 @@
           <li>Minted invite codes never expire, so you can redeem yours whenever you're ready.</li>
           <li>You'll know our pricing well before any public launch or paid tier goes live.</li>
         </ul>
-        <form class="invite-form" onsubmit="event.preventDefault(); alert('Thanks! This is a static clone — wire up your backend.');">
+        <form class="invite-form" id="invite-form">
           <label>
             <span>Name</span>
             <input type="text" name="name" placeholder="Name" required />
@@ -326,6 +326,7 @@
             <input type="email" name="email" placeholder="Email" required />
           </label>
           <button type="submit" class="btn btn-primary full">Request an invite</button>
+          <p id="invite-status" class="form-status" role="status" aria-live="polite"></p>
           <p class="form-note">No newsletter and no sales calls. One email when your code is minted.</p>
         </form>
       </div>
