@@ -15,7 +15,7 @@ const CREAO_API_KEY = process.env.CREAO_API_KEY || '';
 const ALPHASIGNAL_BASE_URL = (process.env.ALPHASIGNAL_BASE_URL || '').replace(/\/$/, ''); // e.g. https://api.alphasignal.ai
 const ALPHASIGNAL_API_KEY = process.env.ALPHASIGNAL_API_KEY || '';
 const CHECK_INTERVAL_MS = Number(process.env.CHECK_INTERVAL_MS || 60000);
-const REQUEST_TIMEOUT_MS = Number(process.env.REQUEST_TIMEOUT_MS || 8000);
+const REQUEST_TIMEOUT_MS = Number(process.env.REQUEST_TIMEOUT_MS || 15000);
 const INVITE_STORE_PATH = process.env.INVITE_STORE_PATH || path.join(os.tmpdir(), 'robodeebo-invites.jsonl');
 const INVITE_WEBHOOK_URL = process.env.INVITE_WEBHOOK_URL || '';
 
@@ -79,7 +79,7 @@ async function fetchWithTimeout(url, ms, options = {}) {
   }
 }
 
-async function checkSite(site, retries = 2) {
+async function checkSite(site, retries = 1) {
   if (!breakerAllows(site.key)) {
     return { key: site.key, name: site.name, url: site.url, status: 'circuit-open', ok: false, checkedAt: Date.now() };
   }

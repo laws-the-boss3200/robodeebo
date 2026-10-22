@@ -50,7 +50,7 @@ when configured. Both are optional.
 | `CREAO_RUN_URL` / `CREAO_API_KEY` | unset | CREAO proxy |
 | `ALPHASIGNAL_BASE_URL` / `ALPHASIGNAL_API_KEY` | unset | AlphaSignal proxy |
 | `CHECK_INTERVAL_MS` | `60000` | Background status refresh |
-| `REQUEST_TIMEOUT_MS` | `8000` | Upstream timeout |
+| `REQUEST_TIMEOUT_MS` | `15000` | Upstream timeout (cold starts included) |
 
 ## Local development
 
