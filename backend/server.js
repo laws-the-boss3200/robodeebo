@@ -278,6 +278,9 @@ app.get('/api/opencode/health', async (_req, res) => {
   }
 });
 
+app.get('/dashboard', (_req, res) => res.sendFile(path.join(__dirname, '..', 'dashboard.html')));
+app.get('/ecosystem', (_req, res) => res.sendFile(path.join(__dirname, '..', 'ecosystem.html')));
+
 // ---- Static hub (optional) ----
 app.use(express.static(path.join(__dirname, '..')));
 
