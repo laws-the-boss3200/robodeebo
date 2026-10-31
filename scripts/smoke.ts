@@ -15,10 +15,13 @@ const check = async (name: string, fn: () => Promise<string>) => {
 const assert = (cond: unknown, msg: string) => { if (!cond) throw new Error(msg); };
 
 (async () => {
-  const probe = await fetch(`${base}/api/health`, { headers });
-  if (probe.status === 401 || probe.status === 403) {
-    console.log(`Deployment is behind Vercel Authentication (HTTP ${probe.status}). Set VERCEL_AUTOMATION_BYPASS_SECRET to run live checks.`);
-    process.exit(0);
+  const probe = await fetch(`${base}/api/health`, { headers, redirect: "manual" });
+  const location = probe.headers.get("location") ?? "";
+  const protectedDeploy = probe.status === 401 || ((probe.status === 302 || probe.status === 307) && /vercel\.com\/(sso|login)|_vercel_sso/.test(location)) || !(probe.headers.get("content-type") ?? "").includes("json");
+  if (protectedDeploy) {
+    const msg = `Deployment is behind Vercel Deployment Protection (HTTP ${probe.status}). Add the VERCEL_AUTOMATION_BYPASS_SECRET repo secret to run live checks on previews.`;
+    console.log(process.env.GITHUB_ACTIONS ? `::notice title=Smoke test skipped::${msg}` : msg);
+    process.exit(bypass ? 1 : 0); // with a bypass secret, protection here means misconfiguration
   }
 
   await check("health", async () => {
