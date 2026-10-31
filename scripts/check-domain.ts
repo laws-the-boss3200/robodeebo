@@ -1,8 +1,8 @@
-// Checks that robodeebo.space is registered and pointed at Vercel.
+// Checks that robodeebo.online is registered and pointed at Vercel.
 //   npm run check:domain            (exit 0 = ready to set CANONICAL_REDIRECT=on)
 import { CANONICAL_HOST } from "../lib/site";
 
-const VERCEL_A = ["76.76.21.21"];
+const VERCEL_A = ["216.198.79.1", "64.29.17.1", "76.76.21.21"];
 const isVercelCname = (v: string) => /vercel-dns\.com\.?$/.test(v);
 
 const RESOLVERS = ["https://cloudflare-dns.com/dns-query", "https://dns.google/resolve"];
@@ -53,7 +53,7 @@ async function doh(name: string, type: string): Promise<{ status: number; answer
   console.log(ok
     ? `\n${host} is live on Vercel. Set CANONICAL_REDIRECT=on in Vercel (Production) to send robodeebo.vercel.app traffic to it.`
     : !registered
-    ? `\nNot ready. The .space registry has no record of ${host}. Finish the purchase (check the registrar order and verify the registrant email), then re-run this check.`
-    : `\nNot ready. Point ${host} at Vercel: A @ -> 76.76.21.21 and CNAME www -> cname.vercel-dns.com (or use Vercel nameservers), and add both domains in Vercel -> Project -> Settings -> Domains.`);
+    ? `\nNot ready. The registry has no record of ${host}. Finish the purchase (check the registrar order and verify the registrant email), then re-run this check.`
+    : `\nNot ready. Point ${host} at Vercel: A @ -> 216.198.79.1 and CNAME www -> 727f19c5c6421d49.vercel-dns-017.com (or use Vercel nameservers), and add both domains in Vercel -> Project -> Settings -> Domains.`);
   process.exit(ok ? 0 : 1);
 })();

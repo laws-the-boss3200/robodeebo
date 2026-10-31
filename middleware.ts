@@ -29,7 +29,7 @@ export function middleware(req: NextRequest, event: NextFetchEvent) {
   const ip = clientIp(req);
   const enforce = (process.env.SECURITY_MODE ?? "enforce") === "enforce";
 
-  // 0. Canonical domain: robodeebo.space.
+  // 0. Canonical domain: robodeebo.online.
   const target = canonicalRedirect(req.headers.get("host"), { redirectVercel: process.env.CANONICAL_REDIRECT === "on", vercelEnv: process.env.VERCEL_ENV });
   if (target) return withHeaders(NextResponse.redirect(`${target}${pathname}${req.nextUrl.search}`, 308));
 
