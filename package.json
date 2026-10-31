@@ -16,7 +16,8 @@
     "bench:security": "tsx scripts/security-benchmark.ts",
     "check:env": "tsx scripts/check-env.ts",
     "verify": "npm run typecheck && npm run test && npm run bench:security",
-    "vercel-build": "tsx scripts/vercel-build.ts"
+    "vercel-build": "tsx scripts/vercel-build.ts",
+    "check:domain": "tsx scripts/check-domain.ts"
   },
   "dependencies": {
     "convex": "^1.49.0",

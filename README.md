@@ -2,10 +2,25 @@
 
 Robo Deebo's unified mesh in one repository. It includes the front door, a live security dashboard, a threat detection pipeline and the orchestrator API, all running on Next.js, Tailwind and Convex and deployed on Vercel.
 
-- Front door: https://robodeebo.vercel.app
-- Security dashboard: https://robodeebo.vercel.app/dashboard
-- Ecosystem status: https://robodeebo.vercel.app/ecosystem
-- API health: https://robodeebo.vercel.app/api/health
+- Front door: https://robodeebo.space
+- Security dashboard: https://robodeebo.space/dashboard
+- Ecosystem status: https://robodeebo.space/ecosystem
+- API health: https://robodeebo.space/api/health
+- Vercel origin (fallback): https://robodeebo.vercel.app
+
+## Domain: robodeebo.space
+
+`robodeebo.space` is the canonical domain. Canonical/OG tags, Next.js `metadataBase`, the monitored front door on `/api/status`, invite records and smoke-test defaults all use it (`lib/site.ts`).
+
+- `www.robodeebo.space` always 308-redirects to the apex.
+- `robodeebo.vercel.app` redirects to `robodeebo.space` only when `CANONICAL_REDIRECT=on` in Vercel Production. That keeps the site reachable until the domain resolves. Previews are never redirected.
+- `npm run check:domain` checks the .space registry, DNS and HTTPS, and tells you when it's safe to set `CANONICAL_REDIRECT=on`.
+
+Go-live steps:
+1. Make sure the registration completed. The .space registry must list the domain, and new registrations are often on hold until the registrant email is verified.
+2. Vercel → Project `robodeebo` → Settings → Domains: add `robodeebo.space` (primary) and `www.robodeebo.space`.
+3. At the registrar, either use Vercel's nameservers or set `A @ 76.76.21.21` and `CNAME www cname.vercel-dns.com`.
+4. Run `npm run check:domain`. When it passes, set `CANONICAL_REDIRECT=on` and redeploy.
 
 ## Architecture
 
@@ -85,6 +100,8 @@ Every gate runs in GitHub Actions on each push and PR, and again inside every Ve
 | `MESH_SHARED_SECRET` | Vercel + Convex | 32+ characters; authenticates Next.js and mesh sites to Convex |
 | `CLIENT_KEY_SALT` | Vercel + Convex | Salt for hashing client IPs; required in production |
 | `SECURITY_MODE` | Vercel | `enforce` (default) or `monitor` |
+| `NEXT_PUBLIC_SITE_HOST` | Vercel | Canonical host, default `robodeebo.space` |
+| `CANONICAL_REDIRECT` | Vercel (Production) | `on` redirects `robodeebo.vercel.app` to the canonical host (default `off`) |
 | `INVITE_WEBHOOK_URL`, `CREAO_*`, `OPENCODE_URL`, `ALPHASIGNAL_*`, `REQUEST_TIMEOUT_MS` | Vercel | Optional integrations |
 
 ```bash

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { fetchWithTimeout, guardBody, json, readJson } from "@/lib/http";
 import { getEnv } from "@/lib/env";
 import { RATE_LIMITS } from "@/lib/security/traffic";
+import { CANONICAL_HOST } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
 
@@ -28,7 +29,7 @@ export async function POST(req: NextRequest) {
   }
   seen.add(email);
 
-  const record = { id: crypto.randomUUID(), name, email, source: req.headers.get("host") ?? "robodeebo.vercel.app", createdAt: new Date().toISOString() };
+  const record = { id: crypto.randomUUID(), name, email, source: req.headers.get("host") ?? CANONICAL_HOST, createdAt: new Date().toISOString() };
   let forwarded = false;
   const hook = getEnv().INVITE_WEBHOOK_URL;
   if (hook) {

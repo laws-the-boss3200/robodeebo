@@ -1,9 +1,11 @@
 import "server-only";
 import { fetchWithTimeout } from "./http";
+import { SITE_URL, VERCEL_ORIGIN } from "./site";
 
 // Registry of mesh surfaces monitored by /api/status (ported from backend/server.js).
 export const SITES = [
-  { key: "robodeebo-front", name: "Robo Deebo · Front Door", url: "https://robodeebo.vercel.app", critical: true },
+  { key: "robodeebo-front", name: "Robo Deebo · Front Door", url: SITE_URL, critical: true },
+  { key: "robodeebo-vercel", name: "Robo Deebo · Vercel Origin", url: VERCEL_ORIGIN, critical: false },
   { key: "robodeebo-app", name: "Robo Deebo · Copilot Beta (CTO)", url: "https://2e261744069a5fb8a8dfc9ddadaaf8b1.ctonew.app", critical: true },
 ] as const;
 

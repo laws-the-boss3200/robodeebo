@@ -1,10 +1,14 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Robo Deebo · Security Dashboard",
   description: "Live threat detection and security verification state for the Robo Deebo mesh.",
   icons: { icon: "/favicon.svg" },
+  metadataBase: new URL(SITE_URL),
+  alternates: { canonical: "/dashboard" },
+  openGraph: { url: `${SITE_URL}/dashboard`, siteName: "Robo Deebo", title: "Robo Deebo · Security Dashboard" },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

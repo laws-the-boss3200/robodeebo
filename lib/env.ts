@@ -17,6 +17,10 @@ export const envSchema = z
     MESH_SHARED_SECRET: optionalStr, // [convex] authenticates Next.js -> Convex and mesh sites -> /inspect
     CLIENT_KEY_SALT: z.string().min(8).default("robodeebo-dev-salt"), // [convex] hashes client IPs
 
+    // Canonical domain
+    NEXT_PUBLIC_SITE_HOST: z.string().regex(/^[a-z0-9.-]+$/i).default("robodeebo.space"),
+    CANONICAL_REDIRECT: z.enum(["on", "off"]).default("off"), // on = redirect robodeebo.vercel.app -> robodeebo.space in production
+
     // Security behavior
     SECURITY_MODE: z.enum(["monitor", "enforce"]).default("enforce"),
 

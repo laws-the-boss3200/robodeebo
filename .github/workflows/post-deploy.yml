@@ -26,3 +26,7 @@ jobs:
           # Optional: Vercel -> Settings -> Deployment Protection -> Protection Bypass for Automation
           VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
         run: npx tsx scripts/smoke.ts "${{ github.event.deployment_status.environment_url || github.event.deployment_status.target_url }}"
+      - name: robodeebo.space readiness (production only, informational)
+        if: github.event.deployment_status.environment == 'Production'
+        continue-on-error: true
+        run: npm run check:domain

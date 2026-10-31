@@ -1,5 +1,5 @@
 // Live post-deploy threat-detection smoke test.
-//   npx tsx scripts/smoke.ts https://robodeebo.vercel.app
+//   npx tsx scripts/smoke.ts https://robodeebo.space
 // Verifies health, security headers, edge blocking, body inspection, benign
 // pass-through and the live security-state feed against a running deployment.
 const base = (process.argv[2] || process.env.SMOKE_BASE_URL || "http://127.0.0.1:4097").replace(/\/$/, "");

@@ -2,6 +2,7 @@ import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server
 import { inspectPayload } from "@/lib/security/engine";
 import { consumeToken, RATE_LIMITS, type BucketState } from "@/lib/security/traffic";
 import { securityHeaders } from "@/lib/security/headers";
+import { canonicalRedirect } from "@/lib/site";
 
 // Edge security layer: rate limiting, URL/header payload inspection, and
 // security headers on every request. Request bodies are inspected in the
@@ -27,6 +28,10 @@ export function middleware(req: NextRequest, event: NextFetchEvent) {
   const { pathname, searchParams } = req.nextUrl;
   const ip = clientIp(req);
   const enforce = (process.env.SECURITY_MODE ?? "enforce") === "enforce";
+
+  // 0. Canonical domain: robodeebo.space.
+  const target = canonicalRedirect(req.headers.get("host"), { redirectVercel: process.env.CANONICAL_REDIRECT === "on", vercelEnv: process.env.VERCEL_ENV });
+  if (target) return withHeaders(NextResponse.redirect(`${target}${pathname}${req.nextUrl.search}`, 308));
 
   // 1. Rate limit API traffic per IP.
   if (pathname.startsWith("/api/")) {
