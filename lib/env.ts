@@ -46,9 +46,23 @@ export type Env = z.infer<typeof envSchema>;
 
 let cached: Env | null = null;
 
+/**
+ * NEXT_PUBLIC_* values injected by `convex deploy` exist only at build time. Next.js inlines
+ * literal `process.env.NEXT_PUBLIC_X` references into server bundles, so read them literally
+ * here; otherwise the runtime falls back to the in-memory backend.
+ */
+function buildInlined(): Record<string, string | undefined> {
+  const v: Record<string, string | undefined> = {
+    NEXT_PUBLIC_CONVEX_URL: process.env.NEXT_PUBLIC_CONVEX_URL,
+    NEXT_PUBLIC_SITE_HOST: process.env.NEXT_PUBLIC_SITE_HOST,
+  };
+  return Object.fromEntries(Object.entries(v).filter(([, x]) => x));
+}
+
 export function getEnv(source: Record<string, string | undefined> = process.env): Env {
   if (source === process.env && cached) return cached;
-  const parsed = envSchema.safeParse(source);
+  const input = source === process.env ? { ...buildInlined(), ...process.env } : source;
+  const parsed = envSchema.safeParse(input);
   if (!parsed.success) {
     const issues = parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ");
     throw new Error(`Invalid environment: ${issues}`);
