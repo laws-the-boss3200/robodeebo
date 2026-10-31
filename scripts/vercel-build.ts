@@ -41,7 +41,13 @@ if (useConvex) {
     console.log(`\n$ npx convex env set ${name} ***`);
     execFileSync("npx", ["convex", "env", "set", name, value], { stdio: ["ignore", "ignore", "inherit"], env: process.env });
   }
-  run(`npx convex deploy --cmd "npm run bench:security && npm run build" --cmd-url-env-var-name NEXT_PUBLIC_CONVEX_URL`);
+  run(`npx convex deploy --cmd "npm run build" --cmd-url-env-var-name NEXT_PUBLIC_CONVEX_URL`);
+  // Record the audit only after functions are pushed (the first deploy to a fresh deployment has none yet).
+  const name = /^(?:prod|preview):([a-z0-9-]+)\|/.exec(deployKey)?.[1];
+  if (name && deployKey.startsWith("prod:")) {
+    console.log(`\n$ npm run bench:security (recording audit on ${name})`);
+    execSync("npm run bench:security", { stdio: "inherit", env: { ...process.env, NEXT_PUBLIC_CONVEX_URL: `https://${name}.convex.cloud` } });
+  }
 } else {
   console.log("\nCONVEX_DEPLOY_KEY not set: building without Convex (dashboard uses the in-memory backend).");
   run("npm run build");
