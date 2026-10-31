@@ -5,7 +5,7 @@
 //      with NEXT_PUBLIC_CONVEX_URL injected by `convex deploy`,
 //   4. records the audit result on the Convex dashboard.
 // Any failing gate fails the build, so Vercel never promotes it.
-import { execSync } from "node:child_process";
+import { execFileSync, execSync } from "node:child_process";
 import { getEnv, productionIssues } from "../lib/env";
 
 const run = (cmd: string) => {
@@ -27,7 +27,20 @@ run("npm run typecheck");
 run("npm run test");
 run("npm run bench:security");
 
-if (process.env.CONVEX_DEPLOY_KEY) {
+const deployKey = process.env.CONVEX_DEPLOY_KEY ?? "";
+// A production key must never be used by preview builds (they would overwrite production Convex).
+const useConvex =
+  deployKey !== "" && (process.env.VERCEL_ENV === "production" || deployKey.startsWith("preview:") || !process.env.VERCEL_ENV);
+if (deployKey && !useConvex) console.log("\nCONVEX_DEPLOY_KEY is a production key; skipping Convex on this non-production build.");
+
+if (useConvex) {
+  // Mirror the [convex] secrets onto the Convex deployment. Values are passed as args, never logged.
+  for (const name of ["MESH_SHARED_SECRET", "CLIENT_KEY_SALT"] as const) {
+    const value = process.env[name];
+    if (!value) continue;
+    console.log(`\n$ npx convex env set ${name} ***`);
+    execFileSync("npx", ["convex", "env", "set", name, value], { stdio: ["ignore", "ignore", "inherit"], env: process.env });
+  }
   run(`npx convex deploy --cmd "npm run bench:security && npm run build" --cmd-url-env-var-name NEXT_PUBLIC_CONVEX_URL`);
 } else {
   console.log("\nCONVEX_DEPLOY_KEY not set: building without Convex (dashboard uses the in-memory backend).");
