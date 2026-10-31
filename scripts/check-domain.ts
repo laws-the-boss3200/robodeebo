@@ -3,7 +3,7 @@
 import { CANONICAL_HOST } from "../lib/site";
 
 const VERCEL_A = ["216.198.79.1", "64.29.17.1", "76.76.21.21"];
-const isVercelCname = (v: string) => /vercel-dns\.com\.?$/.test(v);
+const isVercelCname = (v: string) => /vercel-dns(-\d+)?\.com\.?$/.test(v);
 
 const RESOLVERS = ["https://cloudflare-dns.com/dns-query", "https://dns.google/resolve"];
 
