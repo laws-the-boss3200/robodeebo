@@ -89,6 +89,19 @@ h1 { font-size: clamp(2rem, 4.5vw, 3.2rem); line-height: 1.15; margin: 20px 0 16
   border: 1px solid var(--accent); padding: 8px 16px; border-radius: 8px;
 }
 .robot-caption { color: var(--text-muted); font-size: 0.8rem; margin: 0; }
+.robot-card.photo {
+  position: relative; max-width: 400px; aspect-ratio: 2/3; padding: 0; margin: 0; overflow: hidden;
+  justify-content: flex-end; background: #0b0d12;
+}
+.robot-card.photo picture, .robot-card.photo img {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center top; display: block;
+}
+.robot-overlay {
+  position: relative; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 10px;
+  padding: 72px 20px 22px; background: linear-gradient(to top, rgba(11,13,18,0.94) 35%, rgba(11,13,18,0));
+}
+.robot-overlay .robot-plate { background: rgba(11,13,18,0.6); }
+.robot-overlay .robot-caption { color: #c9cdd8; }
 
 /* SECTIONS */
 .section { padding: 80px 0; }
