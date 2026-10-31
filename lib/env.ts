@@ -1,0 +1,68 @@
+import { z } from "zod";
+
+// Single source of truth for configuration across Vercel (Next.js) and Convex.
+// Variables marked [convex] must also be set on the Convex deployment
+// (`npx convex env set NAME value`); scripts/sync-env.ts does both.
+
+const optionalUrl = z.preprocess((v) => (v === "" ? undefined : v), z.string().url().optional());
+const optionalStr = z.preprocess((v) => (v === "" ? undefined : v), z.string().optional());
+
+export const envSchema = z
+  .object({
+    NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+    VERCEL_ENV: z.enum(["development", "preview", "production"]).optional(),
+
+    // Convex
+    NEXT_PUBLIC_CONVEX_URL: optionalUrl, // set automatically by `convex deploy` during Vercel builds
+    MESH_SHARED_SECRET: optionalStr, // [convex] authenticates Next.js -> Convex and mesh sites -> /inspect
+    CLIENT_KEY_SALT: z.string().min(8).default("robodeebo-dev-salt"), // [convex] hashes client IPs
+
+    // Security behavior
+    SECURITY_MODE: z.enum(["monitor", "enforce"]).default("enforce"),
+
+    // Existing orchestrator integrations
+    INVITE_WEBHOOK_URL: optionalUrl,
+    CREAO_RUN_URL: optionalUrl,
+    CREAO_API_KEY: optionalStr,
+    OPENCODE_URL: z.string().url().default("http://127.0.0.1:4096"),
+    ALPHASIGNAL_BASE_URL: optionalUrl,
+    ALPHASIGNAL_API_KEY: optionalStr,
+    REQUEST_TIMEOUT_MS: z.coerce.number().int().positive().default(15000),
+  })
+  .superRefine((env, ctx) => {
+    if (env.NEXT_PUBLIC_CONVEX_URL && !env.MESH_SHARED_SECRET) {
+      ctx.addIssue({ code: "custom", path: ["MESH_SHARED_SECRET"], message: "required when NEXT_PUBLIC_CONVEX_URL is set" });
+    }
+    if (env.MESH_SHARED_SECRET && env.MESH_SHARED_SECRET.length < 32) {
+      ctx.addIssue({ code: "custom", path: ["MESH_SHARED_SECRET"], message: "must be at least 32 characters" });
+    }
+  });
+
+export type Env = z.infer<typeof envSchema>;
+
+let cached: Env | null = null;
+
+export function getEnv(source: Record<string, string | undefined> = process.env): Env {
+  if (source === process.env && cached) return cached;
+  const parsed = envSchema.safeParse(source);
+  if (!parsed.success) {
+    const issues = parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ");
+    throw new Error(`Invalid environment: ${issues}`);
+  }
+  if (source === process.env) cached = parsed.data;
+  return parsed.data;
+}
+
+/**
+ * Build-time production gate (run by scripts/vercel-build.ts when VERCEL_ENV=production).
+ * Failing here fails the Vercel build, so the previous production deployment stays live.
+ */
+export function productionIssues(env: Env): string[] {
+  const issues: string[] = [];
+  if (env.CLIENT_KEY_SALT === "robodeebo-dev-salt") issues.push("CLIENT_KEY_SALT must be set to a unique value");
+  if (env.SECURITY_MODE !== "enforce") issues.push("SECURITY_MODE should be 'enforce' in production");
+  return issues;
+}
+
+/** Names of variables that must exist on both Vercel and Convex. */
+export const SHARED_WITH_CONVEX = ["MESH_SHARED_SECRET", "CLIENT_KEY_SALT"] as const;

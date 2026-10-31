@@ -1,0 +1,28 @@
+name: Post-deploy · live threat smoke test
+
+# Vercel's GitHub integration reports a deployment status for every preview and
+# production deploy. When one succeeds, attack the live URL with the smoke suite.
+on:
+  deployment_status:
+
+permissions:
+  contents: read
+  deployments: read
+
+jobs:
+  smoke:
+    if: github.event.deployment_status.state == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Live threat-detection smoke test
+        env:
+          # Optional: Vercel -> Settings -> Deployment Protection -> Protection Bypass for Automation
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+        run: npx tsx scripts/smoke.ts "${{ github.event.deployment_status.environment_url || github.event.deployment_status.target_url }}"
