@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Dashboard from "./Dashboard";
+import CopilotPanel from "./CopilotPanel";
 
 interface Message {
   id: string;
@@ -329,34 +330,7 @@ export default function Workspace({ convexUrl }: { convexUrl: string | null }) {
                   )}
                 </section>
 
-                <section className="hidden min-w-0 rounded-xl border border-edge bg-panel lg:block">
-                  <h2 className="px-4 pt-4 text-sm font-semibold uppercase tracking-wider text-dim">Copilot terminal</h2>
-                  <div className="mt-2 h-[46vh] overflow-auto px-4 font-mono text-xs">
-                    {lines.map((l, i) => (
-                      <div key={i} className="whitespace-pre-wrap py-1">
-                        <span className={l.role === "user" ? "text-signal" : "text-safe"}>{l.role === "user" ? "› " : "deebo › "}</span>
-                        <span className="text-ink/90">{l.text}</span>
-                      </div>
-                    ))}
-                  </div>
-                  <form onSubmit={send} className="border-t border-edge/60 p-3">
-                    <label htmlFor="copilot-command" className="sr-only">Copilot command</label>
-                    <input
-                      id="copilot-command"
-                      value={command}
-                      onChange={(e) => setCommand(e.target.value)}
-                      placeholder="help"
-                      spellCheck={false}
-                      className="w-full rounded-lg border border-edge bg-night px-3 py-2 font-mono text-xs outline-none focus:border-signal"
-                    />
-                  </form>
-                  <div className="grid grid-cols-2 gap-2 px-3 pb-3 text-[11px] text-dim">
-                    <span>{state.sessions} live session(s)</span>
-                    <span>{state.signIn.failures} failed sign-in(s) · 1h</span>
-                    <span>{state.signIn.networks} network(s) · 1h</span>
-                    <span>synced {ago(state.mail?.lastSyncAt ?? 0, now)}</span>
-                  </div>
-                </section>
+                <CopilotPanel className="hidden lg:block" />
               </div>
             )}
           </>

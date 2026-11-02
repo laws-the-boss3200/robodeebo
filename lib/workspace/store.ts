@@ -95,6 +95,8 @@ export interface WorkspaceStore {
   activityForUser(userId: string, limit?: number): Promise<ActivityRow[]>;
   senderHistory(userId: string, domain: string): Promise<SenderHistoryRow>;
   recordSender(userId: string, domain: string, at: number): Promise<void>;
+  getCopilotState(userId: string): Promise<string | null>;
+  setCopilotState(userId: string, doc: string, at: number): Promise<void>;
 }
 
 // ---------- Convex ----------
@@ -185,6 +187,13 @@ class ConvexStore implements WorkspaceStore {
   async recordSender(userId: string, domain: string, at: number) {
     await this.write("sender.record", { userId, domain, at });
   }
+  async getCopilotState(userId: string) {
+    const row = await this.read<{ doc: string } | null>("copilot.get", { userId });
+    return row?.doc ?? null;
+  }
+  async setCopilotState(userId: string, doc: string, at: number) {
+    await this.write("copilot.set", { userId, doc, at });
+  }
 }
 
 // ---------- memory ----------
@@ -199,6 +208,7 @@ export function createMemoryStore(): WorkspaceStore {
   const mailAccounts = new Map<string, MailAccountRow>();
   const activity = new Map<string, ActivityRow[]>();
   const senders = new Map<string, { seen: number; firstSeenAt: number }>();
+  const copilot = new Map<string, string>();
   const time = () => Date.now();
 
   return {
@@ -295,6 +305,12 @@ export function createMemoryStore(): WorkspaceStore {
       const key = `${userId}:${domain}`;
       const row = senders.get(key);
       senders.set(key, row ? { seen: row.seen + 1, firstSeenAt: row.firstSeenAt } : { seen: 1, firstSeenAt: at });
+    },
+    async getCopilotState(userId) {
+      return copilot.get(userId) ?? null;
+    },
+    async setCopilotState(userId, doc) {
+      copilot.set(userId, doc);
     },
   };
 }

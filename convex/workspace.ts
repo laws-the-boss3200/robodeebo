@@ -60,6 +60,10 @@ async function readOp(ctx: QueryCtx, name: string, a: Args) {
         .unique();
     case "releases.byUser":
       return ctx.db.query("releases").withIndex("by_user", (q) => q.eq("userId", str(a.userId, "userId"))).take(200);
+    case "copilot.get": {
+      const row = await ctx.db.query("copilotState").withIndex("by_user", (q) => q.eq("userId", str(a.userId, "userId"))).unique();
+      return row ? { doc: row.doc, updatedAt: row.updatedAt } : null;
+    }
     default:
       throw new Error(`unknown read op: ${name}`);
   }
@@ -224,6 +228,16 @@ async function writeOp(ctx: MutationCtx, name: string, a: Args) {
         detail: String(a.detail ?? "").slice(0, 500),
       });
       return true;
+    case "copilot.set": {
+      const userId = str(a.userId, "userId");
+      const doc = typeof a.doc === "string" ? a.doc.slice(0, 900_000) : "";
+      if (!doc) throw new Error("doc is required");
+      const at = num(a.at, "at");
+      const existing = await ctx.db.query("copilotState").withIndex("by_user", (q) => q.eq("userId", userId)).unique();
+      if (existing) await ctx.db.patch(existing._id, { doc, updatedAt: at });
+      else await ctx.db.insert("copilotState", { userId, doc, updatedAt: at });
+      return true;
+    }
     case "sender.record": {
       const userId = str(a.userId, "userId");
       const domain = str(a.domain, "domain", 254);

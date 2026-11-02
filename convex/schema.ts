@@ -138,6 +138,14 @@ export default defineSchema({
     at: v.number(),
   }).index("by_user", ["userId"]),
 
+  // Copilot working state: profile, calendar, forms, files, approvals and task
+  // memories, stored as one bounded JSON document per account.
+  copilotState: defineTable({
+    userId: v.string(),
+    doc: v.string(),
+    updatedAt: v.number(),
+  }).index("by_user", ["userId"]),
+
   activity: defineTable({
     userId: v.string(),
     at: v.number(),
