@@ -9,6 +9,7 @@ const nextConfig: NextConfig = {
         { source: "/", destination: "/index.html" },
         { source: "/ecosystem", destination: "/ecosystem.html" },
         { source: "/privacy", destination: "/privacy.html" },
+        { source: "/threat-engine", destination: "/threat-engine.html" },
         { source: "/health", destination: "/api/health" },
       ],
       afterFiles: [],

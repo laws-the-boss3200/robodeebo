@@ -65,7 +65,7 @@ function MeshStatus() {
   );
 }
 
-export default function StateView({ state, transport, error }: { state: SecurityState | null; transport: "convex-live" | "polling"; error?: string | null }) {
+export default function StateView({ state, transport, error, embedded = false }: { state: SecurityState | null; transport: "convex-live" | "polling"; error?: string | null; embedded?: boolean }) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => { const id = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(id); }, []);
 
@@ -73,7 +73,8 @@ export default function StateView({ state, transport, error }: { state: Security
   const maxBar = Math.max(1, ...(state?.timeline ?? []).map((t) => t.allow + t.flag + t.block));
 
   return (
-    <div className="min-h-dvh">
+    <div className={embedded ? "" : "min-h-dvh"}>
+      {!embedded && (
       <header className="sticky top-0 z-30 border-b border-edge/80 bg-night/90 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6">
           <a href="/" className="flex items-center gap-2 whitespace-nowrap font-extrabold tracking-wide">
@@ -87,8 +88,9 @@ export default function StateView({ state, transport, error }: { state: Security
           </nav>
         </div>
       </header>
+      )}
 
-      <main className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6">
+      <main className={embedded ? "space-y-6" : "mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6"}>
         <section className={`flex flex-col gap-4 rounded-2xl border p-6 sm:flex-row sm:items-center sm:justify-between ${p.tone}`} aria-live="polite">
           <div>
             <div className="text-xs font-semibold uppercase tracking-[0.2em] opacity-80">Verified security state</div>

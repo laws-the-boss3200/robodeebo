@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Threat engine · Robo Deebo</title>
+  <meta name="description" content="What Robo Deebo checks on every message and link, the thresholds it uses, and what it deliberately does not do." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="canonical" href="https://robodeebo.online/threat-engine" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://robodeebo.online/threat-engine" />
+  <meta property="og:site_name" content="Robo Deebo" />
+  <meta property="og:title" content="Threat engine · Robo Deebo" />
+  <meta property="og:description" content="What Robo Deebo checks on every message and link, the thresholds it uses, and what it deliberately does not do." />
+</head>
+<body>
+  <header class="nav">
+    <a class="brand" href="index.html">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 64 64" width="22" height="22"><rect x="8" y="14" width="48" height="40" rx="13" fill="#3d4354"/><rect x="4" y="26" width="6" height="14" rx="3" fill="#2f3542"/><rect x="54" y="26" width="6" height="14" rx="3" fill="#2f3542"/><rect x="30" y="4" width="4" height="10" rx="2" fill="#2f3542"/><circle cx="32" cy="6" r="4" fill="#ff7a1a"/><rect x="15" y="24" width="34" height="14" rx="7" fill="#0b0d12"/><circle cx="24.5" cy="31" r="3.2" fill="#ff7a1a"/><circle cx="39.5" cy="31" r="3.2" fill="#ff7a1a"/><rect x="24" y="44" width="16" height="3" rx="1.5" fill="#2a2e3a"/></svg></span>
+      <span class="brand-name">ROBO DEEBO</span>
+    </a>
+    <nav class="nav-links">
+      <a href="index.html">Home</a>
+      <a href="ecosystem.html">Ecosystem</a>
+      <a href="/dashboard">Dashboard</a>
+      <a href="privacy.html">Privacy</a>
+    </nav>
+    <a class="btn btn-ghost" href="/login">Log in</a>
+  </header>
+
+  <main class="section">
+    <div class="wrap narrow">
+      <p class="eyebrow">THREAT ENGINE</p>
+      <h1>Every check Deebo makes, in plain language</h1>
+      <p class="section-lead">No scores to interpret, no black box. This is the full list of what the engine does to a message before it is allowed through, and what happens when it cannot decide.</p>
+
+      <h2>Phishing pretexts</h2>
+      <p>Subject and body are read before the message renders. Three families are detected, and the tactic is named beside the message:</p>
+      <ul>
+        <li><strong>Urgency</strong> — deadlines, "final notice", "account will be suspended", "act now".</li>
+        <li><strong>Authority appeals</strong> — fake IT or security departments, executive impersonation, brand support desks.</li>
+        <li><strong>Credential harvesting</strong> — verify your account, re-enter your password, confirm a one-time code, "unusual sign-in detected".</li>
+      </ul>
+
+      <h2>Sender authentication</h2>
+      <ul>
+        <li><strong>SPF, DKIM and DMARC</strong> are read from the results your receiving server recorded. A DKIM signature header is treated as a claim, not a pass.</li>
+        <li><strong>Alignment:</strong> the DKIM signing domain must match the From domain, allowing for subdomains in the same organisation.</li>
+        <li><strong>Display-name spoofing:</strong> a brand name (PayPal, Microsoft, Apple, your bank) on a domain that is not theirs, or a display name that is a different email address.</li>
+        <li><strong>History:</strong> every sender domain is compared against who has actually emailed this mailbox before. A domain new to you is held.</li>
+        <li><strong>Newly registered domains</strong> are treated as unproven rather than trusted.</li>
+      </ul>
+
+      <h2>Links</h2>
+      <ul>
+        <li>Percent-encoding, HTML entities, unicode escapes and base64 are decoded in layers; nested redirect parameters are unwrapped.</li>
+        <li>Links missing a protocol are repaired (<code>example.com</code> becomes <code>https://example.com</code>) instead of being skipped.</li>
+        <li>Redirect chains are followed to the end, with loop detection and a hop limit.</li>
+        <li><code>javascript:</code>, <code>data:</code> and other script schemes are blocked without a network call; internationalised (punycode) hosts are flagged as possible homographs.</li>
+        <li>Destinations are checked against <strong>Google Safe Browsing</strong> and <strong>URLhaus</strong>. Both must answer for a link to be called safe.</li>
+        <li>The result is exactly one of <strong>safe</strong> or <strong>flagged</strong>. There is no score.</li>
+      </ul>
+
+      <h2>Sign-ins</h2>
+      <ul>
+        <li>Every attempt runs through a velocity check: failures, total attempts and distinct networks in a 15-minute window.</li>
+        <li>A device that has never signed in for the account is blocked rather than trusted.</li>
+        <li>An attempt that fails the check revokes every live session for the account.</li>
+      </ul>
+
+      <h2>Quarantine</h2>
+      <p>Anything the engine cannot verify — an unanswered reputation source, an incomplete authentication result, a sender with no history — is quarantined instead of delivered. A quarantined message is shown as <strong>Not getting in</strong>. Releasing it requires a typed sign-off in the copilot terminal, and both the release and the sign-off are written to the append-only activity log.</p>
+
+      <h2>What it does not do</h2>
+      <ul>
+        <li>It does not send, delete, label or move mail. Gmail access is read-only.</li>
+        <li>It does not store message bodies or attachments.</li>
+        <li>It does not present a risk score, percentage or "confidence" for a link.</li>
+        <li>It does not claim a source it did not consult: if Google Safe Browsing is not configured, links are unverified and therefore held.</li>
+      </ul>
+
+      <h2>The request firewall</h2>
+      <p>Separately from mail, every HTTP request to this site passes through the edge firewall: a token-bucket rate limit, payload inspection across 28 signature families (SQL injection, XSS, traversal, command injection, SSRF, prototype pollution, template injection, NoSQL, LDAP, XXE, Log4Shell), and a CSP/HSTS baseline on every response. Attacked payloads are recorded on the <a href="/dashboard">dashboard</a>.</p>
+
+      <p class="muted" style="margin-top:32px"><a href="index.html">← Back to Robo Deebo</a></p>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer-bottom">
+      <span>Robo Deebo. All rights reserved.</span>
+      <a href="/privacy">Privacy Policy</a>
+    </div>
+  </footer>
+</body>
+</html>

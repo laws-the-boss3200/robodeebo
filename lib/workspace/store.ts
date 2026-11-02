@@ -1,0 +1,317 @@
+import "server-only";
+import { ConvexHttpClient } from "convex/browser";
+import { api } from "@/convex/_generated/api";
+import { getEnv } from "../env";
+import type { StoredMessage } from "../mail/types";
+
+// Persistence for the inbox. Convex when configured, an in-process store
+// otherwise, mirroring the existing mesh adapter so previews keep working.
+
+export interface AccountRow {
+  id: string;
+  email: string;
+  name: string;
+  passwordHash: string;
+  createdAt: number;
+}
+
+export interface SessionRow {
+  id: string;
+  userId: string;
+  tokenHash: string;
+  deviceId: string;
+  deviceLabel: string;
+  createdAt: number;
+  lastSeenAt: number;
+  revokedAt?: number;
+}
+
+export interface DeviceRow {
+  id: string;
+  userId: string;
+  deviceId: string;
+  label: string;
+  fingerprint: string;
+  firstSeenAt: number;
+  lastSeenAt: number;
+}
+
+export interface SignInRow {
+  id: string;
+  userId: string;
+  at: number;
+  ipKey: string;
+  deviceId: string;
+  succeeded: boolean;
+  reason?: string;
+}
+
+export interface MailAccountRow {
+  userId: string;
+  provider: string;
+  email: string;
+  scope: string;
+  connectedAt: number;
+  sealedAccess: string;
+  sealedRefresh: string;
+  tokenExpiresAt: number;
+  lastSyncAt: number;
+}
+
+export interface ActivityRow {
+  id: string;
+  userId: string;
+  at: number;
+  actor: "deebo" | "user" | "system";
+  action: string;
+  detail: string;
+}
+
+export interface SenderHistoryRow {
+  seen: number;
+  firstSeenAt: number | null;
+}
+
+export interface WorkspaceStore {
+  createAccount(row: AccountRow): Promise<void>;
+  accountByEmail(email: string): Promise<AccountRow | null>;
+  accountById(id: string): Promise<AccountRow | null>;
+  createSession(row: SessionRow): Promise<void>;
+  sessionByTokenHash(hash: string): Promise<SessionRow | null>;
+  sessionsForUser(userId: string): Promise<SessionRow[]>;
+  revokeSessions(ids: string[], at: number): Promise<number>;
+  touchSession(tokenHash: string, at: number): Promise<void>;
+  upsertDevice(row: DeviceRow): Promise<void>;
+  devicesForUser(userId: string): Promise<DeviceRow[]>;
+  recordSignIn(row: SignInRow): Promise<void>;
+  signInsForUser(userId: string, since: number): Promise<SignInRow[]>;
+  saveMessages(userId: string, rows: StoredMessage[]): Promise<number>;
+  messagesForUser(userId: string): Promise<StoredMessage[]>;
+  releaseMessage(userId: string, messageId: string, method: string, phrase: string, at: number): Promise<boolean>;
+  deleteMailData(userId: string): Promise<number>;
+  setMailAccount(row: MailAccountRow): Promise<void>;
+  mailAccountForUser(userId: string): Promise<MailAccountRow | null>;
+  logActivity(row: ActivityRow): Promise<void>;
+  activityForUser(userId: string, limit?: number): Promise<ActivityRow[]>;
+  senderHistory(userId: string, domain: string): Promise<SenderHistoryRow>;
+  recordSender(userId: string, domain: string, at: number): Promise<void>;
+}
+
+// ---------- Convex ----------
+
+class ConvexStore implements WorkspaceStore {
+  private client: ConvexHttpClient;
+  constructor(private secret: string, url: string) {
+    this.client = new ConvexHttpClient(url);
+  }
+  private read<T>(op: string, args: Record<string, unknown>): Promise<T> {
+    return this.client.query(api.workspace.read, { secret: this.secret, op, args }) as Promise<T>;
+  }
+  private write<T>(op: string, args: Record<string, unknown>): Promise<T> {
+    return this.client.mutation(api.workspace.write, { secret: this.secret, op, args }) as Promise<T>;
+  }
+
+  async createAccount(row: AccountRow) {
+    await this.write("account.create", row as unknown as Record<string, unknown>);
+  }
+  async accountByEmail(email: string) {
+    const row = await this.read<Record<string, unknown> | null>("account.byEmail", { email });
+    return row ? ({ ...row, id: String(row._id) } as unknown as AccountRow) : null;
+  }
+  async accountById(id: string) {
+    const row = await this.read<Record<string, unknown> | null>("account.byId", { id });
+    return row ? ({ ...row, id: String(row._id) } as unknown as AccountRow) : null;
+  }
+  async createSession(row: SessionRow) {
+    await this.write("session.create", row as unknown as Record<string, unknown>);
+  }
+  async sessionByTokenHash(hash: string) {
+    const row = await this.read<Record<string, unknown> | null>("session.byTokenHash", { tokenHash: hash });
+    return row ? ({ ...row, id: String(row._id) } as unknown as SessionRow) : null;
+  }
+  async sessionsForUser(userId: string) {
+    const rows = await this.read<Record<string, unknown>[]>("sessions.byUser", { userId });
+    return (rows ?? []).map((r) => ({ ...r, id: String(r._id) } as unknown as SessionRow));
+  }
+  revokeSessions(ids: string[], at: number) {
+    return this.write<number>("session.revoke", { ids, at });
+  }
+  async touchSession(tokenHash: string, at: number) {
+    await this.write("session.touch", { tokenHash, at });
+  }
+  async upsertDevice(row: DeviceRow) {
+    await this.write("device.upsert", row as unknown as Record<string, unknown>);
+  }
+  async devicesForUser(userId: string) {
+    const rows = await this.read<Record<string, unknown>[]>("devices.byUser", { userId });
+    return (rows ?? []).map((r) => ({ ...r, id: String(r.id ?? r._id) } as unknown as DeviceRow));
+  }
+  async recordSignIn(row: SignInRow) {
+    await this.write("signin.record", row as unknown as Record<string, unknown>);
+  }
+  signInsForUser(userId: string, since: number) {
+    return this.read<SignInRow[]>("signins.byUser", { userId, since }).then((r) => r ?? []);
+  }
+  saveMessages(userId: string, rows: StoredMessage[]) {
+    return this.write<number>("mail.save", { userId, rows });
+  }
+  async messagesForUser(userId: string) {
+    const rows = await this.read<Record<string, unknown>[]>("mail.list", { userId });
+    return (rows ?? []).map((r) => ({ ...r, id: String(r.messageId ?? r.id) } as unknown as StoredMessage));
+  }
+  releaseMessage(userId: string, messageId: string, method: string, phrase: string, at: number) {
+    return this.write<boolean>("mail.release", { userId, messageId, method, phrase, at });
+  }
+  deleteMailData(userId: string) {
+    return this.write<number>("mail.delete", { userId });
+  }
+  async setMailAccount(row: MailAccountRow) {
+    await this.write("mailaccount.set", row as unknown as Record<string, unknown>);
+  }
+  async mailAccountForUser(userId: string) {
+    return this.read<MailAccountRow | null>("mailaccount.byUser", { userId });
+  }
+  async logActivity(row: ActivityRow) {
+    await this.write("activity.log", row as unknown as Record<string, unknown>);
+  }
+  async activityForUser(userId: string, limit = 100) {
+    const rows = await this.read<Record<string, unknown>[]>("activity.list", { userId, limit });
+    return (rows ?? []).map((r) => ({ ...r, id: String(r.id ?? r._id) } as unknown as ActivityRow));
+  }
+  async senderHistory(userId: string, domain: string) {
+    const row = await this.read<{ seen: number; firstSeenAt: number } | null>("sender.history", { userId, domain });
+    return row ? { seen: row.seen, firstSeenAt: row.firstSeenAt } : { seen: 0, firstSeenAt: null };
+  }
+  async recordSender(userId: string, domain: string, at: number) {
+    await this.write("sender.record", { userId, domain, at });
+  }
+}
+
+// ---------- memory ----------
+
+export function createMemoryStore(): WorkspaceStore {
+  const accounts = new Map<string, AccountRow>(); // by email
+  const accountsById = new Map<string, AccountRow>();
+  const sessions = new Map<string, SessionRow>(); // by id
+  const devices = new Map<string, DeviceRow>(); // by userId:deviceId
+  const signIns: SignInRow[] = [];
+  const messages = new Map<string, StoredMessage[]>(); // by userId
+  const mailAccounts = new Map<string, MailAccountRow>();
+  const activity = new Map<string, ActivityRow[]>();
+  const senders = new Map<string, { seen: number; firstSeenAt: number }>();
+  const time = () => Date.now();
+
+  return {
+    async createAccount(row) {
+      if (accounts.has(row.email)) throw new Error("email already registered");
+      accounts.set(row.email, row);
+      accountsById.set(row.id, row);
+    },
+    async accountByEmail(email) {
+      return accounts.get(email.toLowerCase()) ?? null;
+    },
+    async accountById(id) {
+      return accountsById.get(id) ?? null;
+    },
+    async createSession(row) {
+      sessions.set(row.id, row);
+    },
+    async sessionByTokenHash(hash) {
+      for (const s of sessions.values()) if (s.tokenHash === hash) return s;
+      return null;
+    },
+    async sessionsForUser(userId) {
+      return [...sessions.values()].filter((s) => s.userId === userId);
+    },
+    async revokeSessions(ids, at) {
+      let n = 0;
+      for (const id of ids) {
+        const row = sessions.get(id);
+        if (row && !row.revokedAt) {
+          row.revokedAt = at;
+          n++;
+        }
+      }
+      return n;
+    },
+    async touchSession(hash, at) {
+      for (const s of sessions.values()) if (s.tokenHash === hash) s.lastSeenAt = at;
+    },
+    async upsertDevice(row) {
+      const key = `${row.userId}:${row.deviceId}`;
+      const existing = devices.get(key);
+      devices.set(key, existing ? { ...existing, lastSeenAt: row.lastSeenAt, label: row.label } : { ...row, firstSeenAt: row.lastSeenAt });
+    },
+    async devicesForUser(userId) {
+      return [...devices.values()].filter((d) => d.userId === userId);
+    },
+    async recordSignIn(row) {
+      signIns.push(row);
+    },
+    async signInsForUser(userId, since) {
+      return signIns.filter((r) => r.userId === userId && r.at >= since);
+    },
+    async saveMessages(userId, rows) {
+      const existing = messages.get(userId) ?? [];
+      const byId = new Map(existing.map((m) => [m.id, m]));
+      for (const row of rows) byId.set(row.id, row);
+      messages.set(userId, [...byId.values()]);
+      return rows.length;
+    },
+    async messagesForUser(userId) {
+      return messages.get(userId) ?? [];
+    },
+    async releaseMessage(userId, messageId, _method, _phrase, _at) {
+      const rows = messages.get(userId) ?? [];
+      const row = rows.find((m) => m.id === messageId);
+      if (!row) return false;
+      row.quarantined = false;
+      return true;
+    },
+    async deleteMailData(userId) {
+      const n = (messages.get(userId) ?? []).length;
+      messages.delete(userId);
+      mailAccounts.delete(userId);
+      return n;
+    },
+    async setMailAccount(row) {
+      mailAccounts.set(row.userId, row);
+    },
+    async mailAccountForUser(userId) {
+      return mailAccounts.get(userId) ?? null;
+    },
+    async logActivity(row) {
+      const rows = activity.get(row.userId) ?? [];
+      activity.set(row.userId, [{ ...row, at: row.at || time() }, ...rows].slice(0, 500));
+    },
+    async activityForUser(userId, limit = 100) {
+      return (activity.get(userId) ?? []).slice(0, limit);
+    },
+    async senderHistory(userId, domain) {
+      const row = senders.get(`${userId}:${domain}`);
+      return row ? { seen: row.seen, firstSeenAt: row.firstSeenAt } : { seen: 0, firstSeenAt: null };
+    },
+    async recordSender(userId, domain, at) {
+      const key = `${userId}:${domain}`;
+      const row = senders.get(key);
+      senders.set(key, row ? { seen: row.seen + 1, firstSeenAt: row.firstSeenAt } : { seen: 1, firstSeenAt: at });
+    },
+  };
+}
+
+let memory: WorkspaceStore | null = null;
+
+/** Convex when configured, otherwise a stable in-process store for this runtime. */
+export function getStore(): WorkspaceStore {
+  const env = getEnv();
+  if (env.NEXT_PUBLIC_CONVEX_URL && env.MESH_SHARED_SECRET) {
+    return new ConvexStore(env.MESH_SHARED_SECRET, env.NEXT_PUBLIC_CONVEX_URL);
+  }
+  memory ??= createMemoryStore();
+  return memory;
+}
+
+export function storeBackend(): "convex" | "memory" {
+  const env = getEnv();
+  return env.NEXT_PUBLIC_CONVEX_URL && env.MESH_SHARED_SECRET ? "convex" : "memory";
+}

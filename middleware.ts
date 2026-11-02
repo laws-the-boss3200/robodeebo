@@ -71,16 +71,13 @@ export function middleware(req: NextRequest, event: NextFetchEvent) {
     }
     if (enforce && result.verdict === "block") {
       return withHeaders(
-        NextResponse.json(
-          { ok: false, error: "Request blocked by Robo Deebo", verdict: result.verdict, rules: result.findings.map((f) => f.ruleId) },
-          { status: 403, headers: { "x-deebo-verdict": "block" } },
-        ),
+        NextResponse.json({ ok: false, error: "Request blocked by Robo Deebo", verdict: result.verdict, rules: result.findings.map((f) => f.ruleId) }, { status: 403 }),
       );
     }
   }
 
+  // The verdict is recorded on the dashboard; it is not echoed to clients.
   const res = NextResponse.next();
-  res.headers.set("x-deebo-verdict", result.verdict);
   return withHeaders(res);
 }
 

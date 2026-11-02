@@ -4,16 +4,18 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Privacy Policy · Robo Deebo</title>
-  <meta name="description" content="How Robo Deebo handles name and email addresses submitted through the private-beta invite form." />
+  <meta name="description" content="What Robo Deebo collects, how long it keeps it, and how to disconnect your mail and delete it." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
   <link rel="icon" type="image/svg+xml" href="favicon.svg" />
   <link rel="canonical" href="https://robodeebo.online/privacy" />
+  <meta property="og:type" content="website" />
   <meta property="og:url" content="https://robodeebo.online/privacy" />
   <meta property="og:site_name" content="Robo Deebo" />
   <meta property="og:title" content="Privacy Policy · Robo Deebo" />
+  <meta property="og:description" content="What Robo Deebo collects, how long it keeps it, and how to disconnect your mail and delete it." />
 </head>
 <body>
   <header class="nav">
@@ -24,54 +26,58 @@
     <nav class="nav-links">
       <a href="index.html">Home</a>
       <a href="ecosystem.html">Ecosystem</a>
-      <a href="index.html#request">Request an invite</a>
+      <a href="/threat-engine">Threat engine</a>
+      <a href="/dashboard">Dashboard</a>
     </nav>
-    <a class="btn btn-ghost" href="index.html#request">Request an invite</a>
+    <a class="btn btn-ghost" href="/login">Log in</a>
   </header>
 
   <main class="section" id="top">
     <div class="wrap narrow">
       <p class="eyebrow">LEGAL</p>
       <h1>Privacy Policy</h1>
-      <p class="section-lead">Last updated: October 21, 2026</p>
+      <p class="section-lead">Last updated: November 2, 2026</p>
 
-      <p>Robo Deebo is currently in private beta. This policy explains what we collect when you request an invite, why we collect it, and how to have it removed.</p>
+      <p>Robo Deebo reads incoming mail so it can flag phishing, impersonation and malicious links. This policy explains exactly what is stored, how long it is kept, and how to remove it.</p>
 
       <h2>What we collect</h2>
       <ul>
-        <li><strong>Invite details:</strong> the name and email address you submit through the invite form.</li>
-        <li><strong>Technical logs:</strong> our hosting provider records standard request data such as IP address, browser type, and timestamps for security and reliability.</li>
+        <li><strong>Account details:</strong> your name, email address and password hash. Passwords are hashed with PBKDF2-SHA256; we never store the password itself.</li>
+        <li><strong>Mail metadata:</strong> for scanned messages, the sender name and address, subject line, a snippet of up to 280 characters, the header authentication results, the links found, and the verdict. Message bodies, attachments and full HTML are not stored.</li>
+        <li><strong>Sign-in records:</strong> the network fingerprint (a salted hash of the IP address, never the raw address), the device you used, and whether the attempt succeeded.</li>
+        <li><strong>Activity log:</strong> an append-only record of scans, released messages, revoked sessions and connection changes.</li>
       </ul>
-      <p>We do not ask for payment details during the private beta, and we do not buy or scrape contact lists.</p>
 
-      <h2>How we use it</h2>
+      <h2>Mail access</h2>
+      <p>Connecting Gmail asks Google for read-only access to your mail. Deebo uses it to fetch messages for scanning; it does not send, delete, label or move anything in your mailbox. OAuth tokens are encrypted at rest.</p>
+
+      <h2>How long we keep it</h2>
       <ul>
-        <li>To review invite requests and send a beta invite or related service update.</li>
-        <li>To protect the service against abuse, spam, and attacks.</li>
-        <li>To understand aggregate demand for the beta.</li>
+        <li>Mail metadata is kept for 30 days and then removed by a scheduled prune.</li>
+        <li>Sign-in records and the activity log are kept for up to 7 days of security history.</li>
+        <li>Account details are kept until you delete your account.</li>
       </ul>
-      <p>We do not sell your name or email address, and we do not use invite details for third-party advertising.</p>
+
+      <h2>Disconnecting</h2>
+      <p>You can disconnect Gmail at any time from the dashboard, or by typing <code>disconnect</code> in the copilot terminal. Disconnecting revokes the Google grant and deletes the stored mail metadata for your account. You can ask us to delete your whole account by emailing the address below.</p>
 
       <h2>Sharing</h2>
-      <p>We use service providers for hosting and, when configured, for forwarding invite requests to our own workspace tools. Those providers process the data on our behalf. We may disclose information if required by law or to protect the safety and rights of our users.</p>
-
-      <h2>Retention</h2>
-      <p>Invite requests are kept while the private beta is active. You can ask us to delete your request at any time, and we will remove it unless we are required to retain it by law.</p>
-
-      <h2>Your choices</h2>
-      <p>Email <a href="mailto:iam3two@gmail.com">iam3two@gmail.com</a> to request access, correction, or deletion of your invite details, or to ask a question about this policy.</p>
+      <p>We use providers for hosting, the database and mail scanning. Two reputation services receive the links found in your mail so they can be checked: Google Safe Browsing and URLhaus (abuse.ch). Nothing else about your mail is sent to them. We do not sell your data or use it for advertising.</p>
 
       <h2>Cookies and analytics</h2>
-      <p>The marketing site does not set advertising cookies. Our hosting provider may process request logs and aggregate traffic data as part of normal operation.</p>
+      <p>We set two cookies: a sign-in session cookie and a device identifier used for the known-device check. Both are HttpOnly. The marketing site sets no advertising cookies and we do not run third-party analytics trackers.</p>
 
       <h2>Security</h2>
-      <p>We use HTTPS in transit and restrict access to invite data. No system is perfectly secure, so please avoid sending sensitive information through the invite form.</p>
+      <p>Traffic is served over HTTPS, sessions are stored as hashes and expire after 7 days, and repeated failed sign-ins revoke the account's sessions. No system is perfectly secure, so please use a unique password.</p>
 
       <h2>Children</h2>
-      <p>The beta is not directed to children under 13, and we do not knowingly collect their personal information.</p>
+      <p>Robo Deebo is not directed to children under 13, and we do not knowingly collect their personal information.</p>
 
       <h2>Changes</h2>
-      <p>If this policy changes materially, we will update the date above and, where appropriate, notify beta participants by email.</p>
+      <p>If this policy changes materially, we will update the date above and, where appropriate, tell signed-in users in the activity log.</p>
+
+      <h2>Contact</h2>
+      <p>Email <a href="mailto:iam3two@gmail.com">iam3two@gmail.com</a> to ask about this policy or to request deletion.</p>
 
       <p class="muted" style="margin-top:32px"><a href="index.html">← Back to Robo Deebo</a></p>
     </div>
@@ -80,7 +86,7 @@
   <footer class="footer">
     <div class="wrap footer-bottom">
       <span>Robo Deebo. All rights reserved.</span>
-      <a href="privacy.html">Privacy Policy</a>
+      <a href="/privacy">Privacy Policy</a>
     </div>
   </footer>
 </body>

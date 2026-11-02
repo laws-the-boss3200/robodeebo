@@ -11,7 +11,8 @@ describe("edge middleware", () => {
     expect(res.headers.get("content-security-policy")).toContain("frame-ancestors 'none'");
     expect(res.headers.get("strict-transport-security")).toContain("max-age=");
     expect(res.headers.get("x-frame-options")).toBe("DENY");
-    expect(res.headers.get("x-deebo-verdict")).toBe("allow");
+    // The verdict is an internal signal; it is not sent back to clients.
+    expect(res.headers.get("x-deebo-verdict")).toBeNull();
   });
   it("blocks malicious query strings", async () => {
     const res = run("http://localhost/api/status?id=1%20UNION%20SELECT%20password%20FROM%20users", { "x-real-ip": "192.0.2.2" });

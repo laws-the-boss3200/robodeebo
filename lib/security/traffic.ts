@@ -22,6 +22,8 @@ export const RATE_LIMITS = {
   inspect: { capacity: 30, refillPerSec: 0.5 }, // 30 burst, 30/min sustained
   api: { capacity: 120, refillPerSec: 2 }, // 120 burst, 120/min sustained
   invite: { capacity: 5, refillPerSec: 5 / 3600 }, // 5 per hour
+  auth: { capacity: 10, refillPerSec: 0.2 }, // 10 burst, 12/min sustained
+  workspace: { capacity: 60, refillPerSec: 1 }, // dashboard reads and copilot commands
 } satisfies Record<string, RateLimitConfig>;
 
 /** Token-bucket step. Deterministic for a given `now`, which keeps it testable. */

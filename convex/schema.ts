@@ -40,6 +40,120 @@ export default defineSchema({
     updatedAt: v.number(),
   }).index("by_key", ["key"]),
 
+  // ---- Robo Deebo inbox (added in the go-live release) ----
+  // Existing tables above are untouched; these are new and additive.
+
+  accounts: defineTable({
+    email: v.string(),
+    name: v.string(),
+    passwordHash: v.string(),
+    createdAt: v.number(),
+  }).index("by_email", ["email"]),
+
+  sessions: defineTable({
+    userId: v.string(),
+    tokenHash: v.string(),
+    deviceId: v.string(),
+    deviceLabel: v.string(),
+    createdAt: v.number(),
+    lastSeenAt: v.number(),
+    revokedAt: v.optional(v.number()),
+  })
+    .index("by_tokenHash", ["tokenHash"])
+    .index("by_user", ["userId"]),
+
+  devices: defineTable({
+    userId: v.string(),
+    deviceId: v.string(),
+    label: v.string(),
+    fingerprint: v.string(),
+    firstSeenAt: v.number(),
+    lastSeenAt: v.number(),
+  }).index("by_user", ["userId"]),
+
+  signIns: defineTable({
+    userId: v.string(),
+    at: v.number(),
+    ipKey: v.string(),
+    deviceId: v.string(),
+    succeeded: v.boolean(),
+    reason: v.optional(v.string()),
+  }).index("by_user_at", ["userId", "at"]),
+
+  mailAccounts: defineTable({
+    userId: v.string(),
+    provider: v.string(),
+    email: v.string(),
+    scope: v.string(),
+    connectedAt: v.number(),
+    sealedAccess: v.string(),
+    sealedRefresh: v.string(),
+    tokenExpiresAt: v.number(),
+    lastSyncAt: v.number(),
+  }).index("by_user", ["userId"]),
+
+  mailMessages: defineTable({
+    userId: v.string(),
+    messageId: v.string(),
+    fromName: v.string(),
+    fromAddress: v.string(),
+    fromDomain: v.string(),
+    replyTo: v.union(v.string(), v.null()),
+    subject: v.string(),
+    snippet: v.string(),
+    receivedAt: v.number(),
+    linkCount: v.number(),
+    verdict: v.string(),
+    quarantined: v.boolean(),
+    tactics: v.array(v.object({ id: v.string(), label: v.string(), evidence: v.string() })),
+    sender: v.object({
+      spf: v.string(),
+      dkim: v.string(),
+      dmarc: v.string(),
+      aligned: v.boolean(),
+      displayNameSpoof: v.boolean(),
+      newDomain: v.boolean(),
+      knownSender: v.boolean(),
+      reasons: v.array(v.string()),
+    }),
+    links: v.array(v.object({
+      original: v.string(),
+      finalUrl: v.string(),
+      verdict: v.string(),
+      reason: v.string(),
+      sources: v.array(v.string()),
+      hops: v.number(),
+    })),
+    reasons: v.array(v.string()),
+    scannedAt: v.number(),
+  })
+    .index("by_user", ["userId"])
+    .index("by_user_message", ["userId", "messageId"]),
+
+  releases: defineTable({
+    userId: v.string(),
+    messageId: v.string(),
+    method: v.string(),
+    phrase: v.string(),
+    at: v.number(),
+  }).index("by_user", ["userId"]),
+
+  activity: defineTable({
+    userId: v.string(),
+    at: v.number(),
+    actor: v.string(),
+    action: v.string(),
+    detail: v.string(),
+  }).index("by_user_at", ["userId", "at"]),
+
+  senderHistory: defineTable({
+    userId: v.string(),
+    domain: v.string(),
+    seen: v.number(),
+    firstSeenAt: v.number(),
+    lastSeenAt: v.number(),
+  }).index("by_user_domain", ["userId", "domain"]),
+
   // Results of CI / release security audits, shown on the dashboard.
   buildAudits: defineTable({
     commit: v.string(),

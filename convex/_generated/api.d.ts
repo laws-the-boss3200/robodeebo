@@ -13,6 +13,7 @@ import type * as crons from "../crons.js";
 import type * as http from "../http.js";
 import type * as inspections from "../inspections.js";
 import type * as lib from "../lib.js";
+import type * as workspace from "../workspace.js";
 
 import type {
   ApiFromModules,
@@ -26,6 +27,7 @@ declare const fullApi: ApiFromModules<{
   http: typeof http;
   inspections: typeof inspections;
   lib: typeof lib;
+  workspace: typeof workspace;
 }>;
 
 /**

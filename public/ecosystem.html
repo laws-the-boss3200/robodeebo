@@ -35,14 +35,17 @@
       <a href="/dashboard">Dashboard</a>
       <a href="ecosystem.html" class="active">Ecosystem</a>
     </nav>
-    <a class="btn btn-ghost" href="#status">Live status</a>
+    <div style="display:flex;gap:10px;align-items:center">
+      <a class="btn btn-ghost" href="/login">Log in</a>
+      <a class="btn btn-primary" href="/signup">Create account</a>
+    </div>
   </header>
 
   <main class="hub">
     <div class="wrap">
       <p class="eyebrow">ECOSYSTEM HUB</p>
       <h1>One front door, every Robo Deebo surface.</h1>
-      <p class="section-lead">The marketing site and the copilot beta — aggregated, monitored, and linked from a single resilient control plane.</p>
+      <p class="section-lead">The marketing site, the inbox workspace and the monitored surfaces — aggregated and linked from a single resilient control plane.</p>
 
       <div id="status" class="site-grid">
         <p class="muted">Loading status…</p>
@@ -52,11 +55,9 @@
         <h3>How the fusion works</h3>
         <p class="section-lead">The orchestrator runs health checks against every site with retries and a circuit breaker, exposes a unified <code>/api/status</code>, and proxies optional agent calls (CREAO, OpenCode, AlphaSignal). It degrades gracefully when a backend is down.</p>
         <div class="code"># local dev
-cd backend
 npm install
-cp .env.example .env
-npm start
-# local orchestrator: http://127.0.0.1:4097
+npm run dev
+# local site + orchestrator: http://127.0.0.1:4097
 # production status:  /api/status</div>
         <div class="conn">
           <a class="btn btn-secondary" href="/api/status" target="_blank" rel="noopener">Open status API</a>

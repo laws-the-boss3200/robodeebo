@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+
+# Dashboard and account pages are for signed-in users; they are not secret, but
+# they are not useful in search results either.
+Disallow: /dashboard
+Disallow: /api/
+
+Sitemap: https://robodeebo.online/sitemap.xml

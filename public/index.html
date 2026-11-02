@@ -4,19 +4,25 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Robo Deebo — AI inbox security that shows its work</title>
-  <meta name="description" content="Robo Deebo watches your incoming mail for phishing, suspicious sign-ins and malicious links. Private beta, invite-only." />
+  <meta name="description" content="Robo Deebo reads your incoming mail for phishing, suspicious sign-ins and malicious links, names the tactic, and holds anything it cannot verify. Free for now." />
+  <meta name="theme-color" content="#0b0d12" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
   <link rel="icon" type="image/svg+xml" href="favicon.svg" />
   <link rel="canonical" href="https://robodeebo.online/" />
+  <meta property="og:type" content="website" />
   <meta property="og:url" content="https://robodeebo.online/" />
   <meta property="og:site_name" content="Robo Deebo" />
+  <meta property="og:title" content="Robo Deebo — AI inbox security that shows its work" />
+  <meta property="og:description" content="Phishing, suspicious sign-ins and malicious links, read before the message renders. Two labels only: Cleared at the door, or Not getting in." />
   <meta property="og:image" content="https://robodeebo.online/img/robo-deebo-1024.jpg" />
   <meta property="og:image:alt" content="Robo Deebo, a cyborg enforcer with a glowing orange visor" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta property="og:title" content="Robo Deebo — AI inbox security that shows its work" />
+  <meta name="twitter:title" content="Robo Deebo — AI inbox security that shows its work" />
+  <meta name="twitter:description" content="Mail scanned before it renders. Nothing unverified gets delivered. Free for now." />
+  <meta name="twitter:image" content="https://robodeebo.online/img/robo-deebo-1024.jpg" />
 </head>
 <body>
   <!-- NAV -->
@@ -27,13 +33,16 @@
     </a>
     <nav class="nav-links">
       <a href="#how">How it works</a>
-      <a href="#threat">Threat engine</a>
+      <a href="#threat">Link verdicts</a>
+      <a href="/threat-engine">Threat engine</a>
       <a href="ecosystem.html">Ecosystem</a>
       <a href="/dashboard">Dashboard</a>
-      <a href="#beta">Beta access</a>
       <a href="#faq">FAQ</a>
     </nav>
-    <a class="btn btn-ghost" href="#request">Request an invite</a>
+    <div style="display:flex;gap:10px;align-items:center">
+      <a class="btn btn-ghost" href="/login">Log in</a>
+      <a class="btn btn-primary" href="/signup">Create account</a>
+    </div>
   </header>
 
   <main id="top">
@@ -41,7 +50,7 @@
     <section class="hero">
       <div class="wrap hero-grid">
         <div class="hero-copy">
-          <span class="pill">Private beta · invite only</span>
+          <span class="pill">Free for now · no invite needed</span>
           <h1>
             <span class="quote">"I beat malware down, I'll beat you down! Who else want some of Deebo?!"</span>
           </h1>
@@ -51,7 +60,7 @@
             <strong>yes</strong> before it touches anything.
           </p>
           <div class="hero-actions">
-            <a class="btn btn-primary" href="#request">Request an invite</a>
+            <a class="btn btn-primary" href="/signup">Create an account</a>
             <a class="btn btn-secondary" href="#how">See how it works</a>
           </div>
         </div>
@@ -81,17 +90,17 @@
           <article class="card">
             <div class="icon gpp_maybe" aria-hidden="true"></div>
             <h3>Phishing attempts</h3>
-            <p>Urgency, authority appeals and credential-harvesting pretexts are read before the message renders, and the tactics it leans on are named beside it.</p>
+            <p>Urgency, authority appeals and credential-harvesting pretexts are read before the message renders, and the tactic it leans on is named beside it.</p>
           </article>
           <article class="card">
             <div class="icon login" aria-hidden="true"></div>
             <h3>Suspicious sign-ins</h3>
-            <p>Sign-in attempts are run through a strict velocity check and verified against known hardware, and a session that fails gets its tokens revoked automatically.</p>
+            <p>Sign-in attempts are run through a strict velocity check and verified against known devices, and a session that fails check gets its tokens revoked automatically.</p>
           </article>
           <article class="card">
             <div class="icon link_off" aria-hidden="true"></div>
             <h3>Malicious links</h3>
-            <p>Shortened, encoded and malformed URLs are unwound to where they actually lead, then labelled safe or flagged.</p>
+            <p>Shortened, encoded and malformed URLs are unwound to where they actually lead and checked against two reputation sources, then labelled safe or flagged.</p>
           </article>
           <article class="card">
             <div class="icon fingerprint" aria-hidden="true"></div>
@@ -107,32 +116,32 @@
       <div class="wrap">
         <p class="eyebrow">LINK VERDICTS</p>
         <h2>Every link gets a verdict before you click it</h2>
-        <p class="section-lead">A verdict is only worth trusting if you can see how it was reached. Deebo unwinds the link to its real destination first, checks it against reputation sources, and returns one of two labels: <strong>safe</strong> or <strong>flagged</strong>. Never a score you have to interpret.</p>
+        <p class="section-lead">A verdict is only worth trusting if you can see how it was reached. Deebo unwinds the link to its real destination first, checks it against reputation sources, and returns one of two labels: <strong>safe</strong> or <strong>flagged</strong>. Never a score you have to interpret. If it cannot verify a link at all, the message is held.</p>
         <div class="verdict-list">
           <div class="verdict-item">
             <span class="verdict-icon build" aria-hidden="true"></span>
             <div>
               <h3>Obfuscation stripped</h3>
-              <p>Obfuscation is stripped, encoded characters are decoded, and shortened redirect chains are followed to the end, so a link can't hide where it really goes.</p>
+              <p>Percent-encoding, HTML entities, unicode escapes and base64 are decoded, nested redirect parameters are unwrapped, and shortened redirect chains are followed to the end, so a link can't hide where it really goes.</p>
             </div>
           </div>
           <div class="verdict-item">
             <span class="verdict-icon verified_user" aria-hidden="true"></span>
             <div>
               <h3>Reputation checked</h3>
-              <p>Reputation is checked across more than one source, including the Google Safe Browsing API — the same data your browser already trusts — to catch zero-day payloads before a signature exists.</p>
+              <p>Every destination is checked against the Google Safe Browsing API and URLhaus (abuse.ch). Both sources have to answer before a link can be called safe; one unknown source means it is not.</p>
             </div>
           </div>
           <div class="verdict-item">
             <span class="verdict-icon label" aria-hidden="true"></span>
             <div>
               <h3>One of two labels</h3>
-              <p>The result is one of two labels: safe or flagged. No percentages, no hedging, nothing left for you to weigh up.</p>
+              <p>The inbox shows two labels: <strong>Cleared at the door</strong> or <strong>Not getting in</strong>. No percentages, no hedging, nothing left for you to weigh up.</p>
             </div>
           </div>
         </div>
         <div class="center">
-          <a class="btn btn-secondary" href="/threat-engine">Read the detection rules</a>
+          <a class="btn btn-secondary" href="/threat-engine">Read how the engine works</a>
         </div>
       </div>
     </section>
@@ -147,22 +156,22 @@
           <li>
             <span class="step-num">01</span>
             <h3>Deebo reads it</h3>
-            <p>Mail is scanned on arrival for impersonation, sign-in anomalies and links that don't belong.</p>
+            <p>Mail is scanned as it arrives for impersonation, sign-in anomalies and links that don't belong. The message body is read for the scan and then discarded.</p>
           </li>
           <li>
             <span class="step-num">02</span>
             <h3>It investigates</h3>
-            <p>Links are normalised and checked against Google Safe Browsing while the copilot gathers the surrounding context.</p>
+            <p>Links are normalised, redirects followed and destinations checked against both reputation sources while the sender's SPF, DKIM and DMARC results and your own mail history are compared.</p>
           </li>
           <li>
             <span class="step-num">03</span>
             <h3>You approve</h3>
-            <p>Anything consequential stops here. The copilot names the tool it wants to run and what it will do with it.</p>
+            <p>Anything consequential stops here. The copilot names the action it wants to take and what it will touch, and waits.</p>
           </li>
           <li>
             <span class="step-num">04</span>
             <h3>It acts, and logs it</h3>
-            <p>Anything Deebo can't verify is quarantined rather than delivered. The action runs, the tool activity is written to the log, and the threat is closed out or held for a follow-up.</p>
+            <p>Anything Deebo can't verify is quarantined rather than delivered. Releasing it takes a typed sign-off in the terminal. The action and the sign-off are written to the append-only log.</p>
           </li>
         </ol>
       </div>
@@ -174,8 +183,8 @@
         <div>
           <p class="eyebrow">WHERE IT RUNS</p>
           <h2>The console on desktop. The essentials on your phone.</h2>
-          <p class="section-lead">The full workspace is a desktop app: your mail on one side, the copilot terminal on the other, because that is where the work actually gets done. On a phone or tablet you get the narrow version instead: an alert when something is flagged, the verdict on a link, and the approval prompt, so you can act without walking back to the machine.</p>
-          <a class="btn btn-secondary" href="#how">What runs where</a>
+          <p class="section-lead">The full workspace is a desktop console: your mail on the left, the copilot terminal on the right, because that is where the work actually gets done. On a phone or tablet you get the narrow version instead: an alert when something is flagged, the verdict on a link, and the approval prompt, so you can act without walking back to the machine.</p>
+          <a class="btn btn-secondary" href="/dashboard">Open the dashboard</a>
         </div>
         <div class="monitor" aria-hidden="true">
           <div class="monitor-screen"></div>
@@ -188,60 +197,57 @@
       <div class="wrap">
         <p class="eyebrow">THE COPILOT</p>
         <h2>An agent that shows its work</h2>
-        <p class="section-lead">The terminal beside your mail isn't a chatbot bolted onto a scanner. It tells you what it is doing as it works, and nothing more: the steps that matter, without a running commentary. The reasoning runs on DeepSeek V4 Flash.</p>
+        <p class="section-lead">The terminal beside your mail isn't a chatbot bolted onto a scanner. It runs the same steps the scanner ran, on demand, and tells you what it did — the steps that matter, without a running commentary.</p>
         <div class="cards two">
           <div class="feature">
             <span class="ficon" aria-hidden="true"></span>
-            <div><h3>Background tasks</h3><p>Background tasks run on their own and report back, so a flagged message doesn't sit waiting for you to come back.</p></div>
+            <div><h3>Quarantine by default</h3><p>Anything Deebo cannot verify is held instead of delivered. You see it in the inbox as <strong>Not getting in</strong>, with the reason it was held.</p></div>
           </div>
           <div class="feature">
             <span class="ficon" aria-hidden="true"></span>
-            <div><h3>Append-only log</h3><p>Every tool the copilot reaches for, and the approval that allowed it, goes into an append-only activity log: what ran, when, and what it touched. Nothing can be quietly edited out afterwards.</p></div>
+            <div><h3>Append-only log</h3><p>Every scan, released message, revoked session and Gmail connection goes into an append-only activity log: what ran, when, and what it touched. Nothing can be quietly edited out afterwards.</p></div>
           </div>
           <div class="feature">
             <span class="ficon" aria-hidden="true"></span>
-            <div><h3>Approval gates</h3><p>Firewall rules, account locks and purges all stop at an approval gate, so you see the intent before anything executes. Releasing a quarantined message takes a sign-off from the terminal or biometric confirmation.</p></div>
+            <div><h3>Approval gates</h3><p>Releasing a quarantined message takes a typed sign-off in the terminal. Nothing consequential runs on a single stray click.</p></div>
           </div>
           <div class="feature">
             <span class="ficon" aria-hidden="true"></span>
-            <div><h3>Scheduled reminders</h3><p>Scheduled reminders keep their own calendar — including holding a notification until a date you set, like the two-week family-plan lock.</p></div>
-          </div>
-          <div class="feature span2">
-            <span class="ficon" aria-hidden="true"></span>
-            <div><h3>Isolated memory</h3><p>The copilot's working memory is isolated per task and its state is integrity-checked continuously, so one job can't contaminate the next.</p></div>
+            <div><h3>Read-only by default</h3><p>The Gmail connection asks for read access only. Deebo reads mail to scan it; it does not send, delete or move anything in your mailbox.</p></div>
           </div>
         </div>
         <div class="center">
-          <a class="btn btn-secondary" href="#how">Walk through the workflow</a>
+          <a class="btn btn-secondary" href="/threat-engine">See what the engine checks</a>
         </div>
       </div>
     </section>
 
     <!-- GETTING IN -->
-    <section class="section alt" id="beta">
+    <section class="section alt" id="access">
       <div class="wrap">
         <p class="eyebrow">GETTING IN</p>
-        <h2>Invite-only, on purpose</h2>
-        <p class="section-lead">Deebo is in private beta and access is minted by hand. Each code is spent the moment it is used, so the room stays small enough to be supported properly.</p>
+        <h2>Free for now, and open</h2>
+        <p class="section-lead">Nothing to request, no queue, no credit card. Create an account, connect Gmail with read access, and the console is yours.</p>
         <div class="cards three">
           <div class="card">
             <div class="icon badge" aria-hidden="true"></div>
-            <h3>Code format</h3>
-            <p>Codes are minted as <code>RD-</code> followed by ten characters, like <code>RD-A60A191085</code>.</p>
+            <h3>Normal signup</h3>
+            <p>An email address and a password. Your password is stored as a PBKDF2 hash; the raw text is never written down.</p>
           </div>
           <div class="card">
             <div class="icon how_to_reg" aria-hidden="true"></div>
-            <h3>Single-use</h3>
-            <p>Your code burns on first signup, so a forwarded invite is worthless to anyone else.</p>
+            <h3>Read-only mail</h3>
+            <p>Sign in with Google for read access first. You can disconnect at any time, and disconnecting revokes the grant and deletes what was stored.</p>
           </div>
           <div class="card">
             <div class="icon event_available" aria-hidden="true"></div>
-            <h3>Never expires</h3>
-            <p>It never expires. Sit on it until you have a machine you actually want the console installed on.</p>
+            <h3>Free for now</h3>
+            <p>Robo Deebo is free for now. No pricing is being charged, and you will see any future pricing before you are ever asked to pay.</p>
           </div>
         </div>
         <div class="center">
-          <a class="btn btn-primary" href="#request">Redeem or request a code</a>
+          <a class="btn btn-primary" href="/signup">Create your account</a>
+          <a class="btn btn-secondary" href="/login" style="margin-left:10px">Log in</a>
         </div>
       </div>
     </section>
@@ -254,57 +260,34 @@
         <p class="section-lead">What people want to know before they hand over an inbox.</p>
         <div class="faq">
           <details>
+            <summary>How do I get access?</summary>
+            <p>Signup is open: create an account with your email and a password, then connect Gmail from the dashboard. Nothing is minted by hand and there is no queue.</p>
+          </details>
+          <details>
             <summary>What does Deebo actually watch?</summary>
             <p>Incoming mail, for three things: phishing and impersonation attempts, sign-in activity that doesn't fit your pattern, and links that don't belong. It runs continuously rather than on a schedule you set.</p>
           </details>
           <details>
             <summary>How does a link earn its label?</summary>
-            <p>The URL is normalised first, so a link missing its protocol is still checkable instead of erroring out. It's then validated against the Google Safe Browsing API and returned as safe or flagged.</p>
+            <p>The URL is normalised first, so a link missing its protocol is still checkable instead of erroring out, then unwound and followed to its real destination. It's checked against Google Safe Browsing and URLhaus and returned as safe or flagged. If either source cannot answer, the message is held rather than cleared.</p>
+          </details>
+          <details>
+            <summary>What happens to my mail?</summary>
+            <p>Messages are read for the scan, and only the envelope metadata, a short snippet and the findings are stored — never the full body or attachments. Stored metadata is kept for 30 days. Disconnecting Gmail revokes the Google grant and deletes what was stored.</p>
           </details>
           <details>
             <summary>Does it work on my phone?</summary>
-            <p>Yes, in a narrower form. The full two-pane console is a desktop app. On a phone or tablet you get alerts when something is flagged, the verdict on a link, and the approval prompt, so you can act on a threat without going back to your desk.</p>
+            <p>Yes, in a narrower form. The full two-pane console is on desktop. On a phone or tablet you get alerts when something is flagged, the verdict on a link, and the approval prompt, so you can act on a threat without going back to your desk.</p>
           </details>
           <details>
             <summary>Will it act on my mail without asking?</summary>
-            <p>Only inside limits you can read. Investigative work runs in the background and is logged. Anything consequential stops at an approval gate and waits for you.</p>
+            <p>Only inside limits you can read. Scanning runs automatically and is logged. Anything consequential stops at an approval gate and waits for you — releasing a quarantined message takes a typed sign-off.</p>
           </details>
           <details>
-            <summary>How much will Robo Deebo cost after the private beta?</summary>
-            <p>During the private beta phase, access is entirely free. When we introduce our operator tiers for the full desktop workspace and continuous security engine, early beta participants will receive exclusive grandfathered pricing options. You will always have full visibility into pricing before any payment is requested.</p>
-          </details>
-          <details>
-            <summary>I don't have a code. Can I still get in?</summary>
-            <p>Yes. Request an invite and you join the beta queue. Codes are minted in batches and never expire, so when yours arrives you can redeem it whenever you're ready.</p>
+            <summary>How much does Robo Deebo cost?</summary>
+            <p>Robo Deebo is free for now. There is no charge today, no card on file, and you will see any future pricing before you are asked to pay anything.</p>
           </details>
         </div>
-      </div>
-    </section>
-
-    <!-- REQUEST INVITE -->
-    <section class="section alt" id="request">
-      <div class="wrap narrow">
-        <p class="eyebrow">PRIVATE BETA</p>
-        <h2>Request an invite</h2>
-        <p class="section-lead">Tell us where to send it. Invites are minted in batches, so the queue moves in groups — and once your code lands, it never expires.</p>
-        <ul class="checks">
-          <li>Private beta is 100% free, and no credit card is required to take part.</li>
-          <li>Minted invite codes never expire, so you can redeem yours whenever you're ready.</li>
-          <li>You'll know our pricing well before any public launch or paid tier goes live.</li>
-        </ul>
-        <form class="invite-form" id="invite-form">
-          <label>
-            <span>Name</span>
-            <input type="text" name="name" placeholder="Name" required />
-          </label>
-          <label>
-            <span>Email</span>
-            <input type="email" name="email" placeholder="Email" required />
-          </label>
-          <button type="submit" class="btn btn-primary full">Request an invite</button>
-          <p id="invite-status" class="form-status" role="status" aria-live="polite"></p>
-          <p class="form-note">No newsletter and no sales calls. One email when your code is minted.</p>
-        </form>
       </div>
     </section>
   </main>
@@ -321,18 +304,21 @@
       <div>
         <p class="footer-head">Product</p>
         <a href="#how">How it works</a>
-        <a href="#threat">Threat engine</a>
-        <a href="#beta">Beta access</a>
+        <a href="/threat-engine">Threat engine</a>
+        <a href="/dashboard">Dashboard</a>
+        <a href="#faq">FAQ</a>
       </div>
       <div>
-        <p class="footer-head">Support</p>
-        <a href="#faq">FAQ</a>
-        <a href="mailto:iam3two@gmail.com">Contact</a>
+        <p class="footer-head">Account</p>
+        <a href="/signup">Create account</a>
+        <a href="/login">Log in</a>
+        <a href="/privacy">Privacy Policy</a>
+        <a href="ecosystem.html">Ecosystem</a>
       </div>
     </div>
     <div class="wrap footer-bottom">
       <span>Robo Deebo. All rights reserved.</span>
-      <a href="/privacy.html">Privacy Policy</a>
+      <a href="/privacy">Privacy Policy</a>
     </div>
   </footer>
 

@@ -1,7 +1,7 @@
-import Dashboard from "@/components/Dashboard";
+import Workspace from "@/components/Workspace";
 
 export const dynamic = "force-dynamic";
 
 export default function DashboardPage() {
-  return <Dashboard convexUrl={process.env.NEXT_PUBLIC_CONVEX_URL ?? null} />;
+  return <Workspace convexUrl={process.env.NEXT_PUBLIC_CONVEX_URL ?? null} />;
 }

@@ -10,7 +10,7 @@ function useLiveConvex(): SecurityState | undefined {
   return useQuery(api.inspections.securityState, {}) as SecurityState | undefined;
 }
 
-function ConvexLive({ onTransportError }: { onTransportError: () => void }) {
+function ConvexLive({ onTransportError, embedded }: { onTransportError: () => void; embedded: boolean }) {
   const state = useLiveConvex();
   useEffect(() => {
     // If the websocket never delivers, fall back to polling after 8s.
@@ -18,10 +18,10 @@ function ConvexLive({ onTransportError }: { onTransportError: () => void }) {
     const t = setTimeout(onTransportError, 8000);
     return () => clearTimeout(t);
   }, [state, onTransportError]);
-  return <StateView state={state ?? null} transport="convex-live" />;
+  return <StateView state={state ?? null} transport="convex-live" embedded={embedded} />;
 }
 
-function PollingLive() {
+function PollingLive({ embedded }: { embedded: boolean }) {
   const [state, setState] = useState<SecurityState | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
@@ -40,16 +40,16 @@ function PollingLive() {
     const id = setInterval(load, 3000);
     return () => { alive = false; clearInterval(id); };
   }, []);
-  return <StateView state={state} transport="polling" error={error} />;
+  return <StateView state={state} transport="polling" error={error} embedded={embedded} />;
 }
 
-export default function Dashboard({ convexUrl }: { convexUrl: string | null }) {
+export default function Dashboard({ convexUrl, embedded = false }: { convexUrl: string | null; embedded?: boolean }) {
   const [fallback, setFallback] = useState(false);
   const client = useMemo(() => (convexUrl ? new ConvexReactClient(convexUrl) : null), [convexUrl]);
-  if (!client || fallback) return <PollingLive />;
+  if (!client || fallback) return <PollingLive embedded={embedded} />;
   return (
     <ConvexProvider client={client}>
-      <ConvexLive onTransportError={() => setFallback(true)} />
+      <ConvexLive embedded={embedded} onTransportError={() => setFallback(true)} />
     </ConvexProvider>
   );
 }

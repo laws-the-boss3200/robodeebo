@@ -21,6 +21,12 @@ export const envSchema = z
     NEXT_PUBLIC_SITE_HOST: z.string().regex(/^[a-z0-9.-]+$/i).default("robodeebo.online"),
     CANONICAL_REDIRECT: z.enum(["on", "off"]).default("off"), // on = redirect robodeebo.vercel.app -> robodeebo.online in production
 
+    // Mail connection and link reputation
+    GOOGLE_CLIENT_ID: optionalStr,
+    GOOGLE_CLIENT_SECRET: optionalStr,
+    GOOGLE_REDIRECT_URI: optionalUrl,
+    GOOGLE_SAFE_BROWSING_API_KEY: optionalStr,
+
     // Security behavior
     SECURITY_MODE: z.enum(["monitor", "enforce"]).default("enforce"),
 
