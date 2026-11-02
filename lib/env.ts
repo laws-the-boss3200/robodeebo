@@ -27,6 +27,11 @@ export const envSchema = z
     GOOGLE_REDIRECT_URI: optionalUrl,
     GOOGLE_SAFE_BROWSING_API_KEY: optionalStr,
 
+    // Breach monitoring, attachment reputation and scheduled rescans
+    HIBP_API_KEY: optionalStr,
+    VIRUSTOTAL_API_KEY: optionalStr,
+    CRON_SECRET: optionalStr,
+
     // Security behavior
     SECURITY_MODE: z.enum(["monitor", "enforce"]).default("enforce"),
 

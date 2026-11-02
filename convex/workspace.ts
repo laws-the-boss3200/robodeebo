@@ -60,6 +60,10 @@ async function readOp(ctx: QueryCtx, name: string, a: Args) {
         .unique();
     case "releases.byUser":
       return ctx.db.query("releases").withIndex("by_user", (q) => q.eq("userId", str(a.userId, "userId"))).take(200);
+    case "accounts.list": {
+      const rows = await ctx.db.query("accounts").take(500);
+      return rows.map((r) => ({ id: r._id, email: r.email }));
+    }
     case "copilot.get": {
       const row = await ctx.db.query("copilotState").withIndex("by_user", (q) => q.eq("userId", str(a.userId, "userId"))).unique();
       return row ? { doc: row.doc, updatedAt: row.updatedAt } : null;

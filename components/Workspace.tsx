@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Dashboard from "./Dashboard";
 import CopilotPanel from "./CopilotPanel";
+import SecurityPanel from "./SecurityPanel";
 
 interface Message {
   id: string;
@@ -39,7 +40,7 @@ interface WorkspaceState {
   sessions: number;
 }
 
-type Tab = "inbox" | "firewall" | "activity";
+type Tab = "inbox" | "firewall" | "activity" | "checks";
 
 const BADGE = {
   cleared: "border-safe/40 bg-safe/10 text-safe",
@@ -170,7 +171,7 @@ export default function Workspace({ convexUrl }: { convexUrl: string | null }) {
       <main className="mx-auto max-w-7xl px-3 py-5 sm:px-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex rounded-xl border border-edge bg-panel p-1" role="tablist" aria-label="Dashboard views">
-            {(["inbox", "firewall", "activity"] as Tab[]).map((t) => (
+            {(["inbox", "firewall", "activity", "checks"] as Tab[]).map((t) => (
               <button
                 key={t}
                 role="tab"
@@ -178,7 +179,7 @@ export default function Workspace({ convexUrl }: { convexUrl: string | null }) {
                 onClick={() => setTab(t)}
                 className={`rounded-lg px-3 py-1.5 text-xs font-semibold capitalize sm:text-sm ${tab === t ? "bg-signal text-night" : "text-dim hover:text-ink"}`}
               >
-                {t === "firewall" ? "Firewall monitor" : t === "activity" ? "Activity log" : "Inbox"}
+                {t === "firewall" ? "Firewall monitor" : t === "activity" ? "Activity log" : t === "checks" ? "Security checks" : "Inbox"}
               </button>
             ))}
           </div>
@@ -190,6 +191,12 @@ export default function Workspace({ convexUrl }: { convexUrl: string | null }) {
         {tab === "firewall" && (
           <div className="mt-5">
             <Dashboard convexUrl={convexUrl} embedded />
+          </div>
+        )}
+
+        {tab === "checks" && (
+          <div className="mt-5">
+            <SecurityPanel />
           </div>
         )}
 

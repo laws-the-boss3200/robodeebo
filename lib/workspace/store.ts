@@ -97,6 +97,8 @@ export interface WorkspaceStore {
   recordSender(userId: string, domain: string, at: number): Promise<void>;
   getCopilotState(userId: string): Promise<string | null>;
   setCopilotState(userId: string, doc: string, at: number): Promise<void>;
+  /** Used by the scheduled breach rescan; never returns password hashes. */
+  listAccounts(): Promise<{ id: string; email: string }[]>;
 }
 
 // ---------- Convex ----------
@@ -193,6 +195,10 @@ class ConvexStore implements WorkspaceStore {
   }
   async setCopilotState(userId: string, doc: string, at: number) {
     await this.write("copilot.set", { userId, doc, at });
+  }
+  async listAccounts() {
+    const rows = await this.read<{ id: string; email: string }[]>("accounts.list", {});
+    return rows ?? [];
   }
 }
 
@@ -311,6 +317,9 @@ export function createMemoryStore(): WorkspaceStore {
     },
     async setCopilotState(userId, doc) {
       copilot.set(userId, doc);
+    },
+    async listAccounts() {
+      return [...accountsById.values()].map((a) => ({ id: a.id, email: a.email }));
     },
   };
 }

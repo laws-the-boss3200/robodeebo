@@ -6,6 +6,7 @@ import { deviceLabel } from "@/lib/auth/sessions";
 import { signUp } from "@/lib/workspace/auth";
 import { getStore } from "@/lib/workspace/store";
 import { attachDevice, attachSession, deviceIdFrom, ipKeyOf } from "@/lib/workspace/http";
+import { runBreachCheck } from "@/lib/security/breach-service";
 
 export const dynamic = "force-dynamic";
 
@@ -41,5 +42,8 @@ export async function POST(req: NextRequest) {
     const res = json({ ok: false, error: result.error }, result.status);
     return device.isNew ? attachDevice(res, device.id) : res;
   }
+  // Breach monitoring starts at signup. A failed check never blocks the account.
+  await runBreachCheck({ store: getStore(), userId: result.account.id, email: result.account.email });
+
   return attachSession(json({ ok: true, account: result.account }, 201), result.token, result.deviceId);
 }

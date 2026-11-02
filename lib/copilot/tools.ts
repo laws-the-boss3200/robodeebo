@@ -55,6 +55,8 @@ export interface FileDoc {
   createdAt: number;
   danger: "clean" | "caution" | "dangerous";
   reasons: string[];
+  /** SHA-256 of the bytes, so the same file is recognised next time. */
+  hash?: string;
 }
 
 export interface ResearchReport {
