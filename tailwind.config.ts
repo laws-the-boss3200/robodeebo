@@ -5,12 +5,15 @@ export default {
   theme: {
     extend: {
       colors: {
-        night: "#0b0d12",
-        panel: "#161922",
-        edge: "#2a2e3a",
-        ink: "#e8eaf0",
-        dim: "#9aa0b4",
+        night: "#06080f",
+        panel: "#0e1424",
+        edge: "#26314a",
+        ink: "#f1eee3",
+        dim: "#b9bfd0",
         signal: "#ff7a1a",
+        gold: "#ffc857",
+        porch: "#ffd79a",
+        velvet: "#7a1f2b",
         safe: "#2ecc71",
         warn: "#f5b041",
         danger: "#ff4d4f",
@@ -18,6 +21,8 @@ export default {
       fontFamily: {
         sans: ["Inter", "system-ui", "sans-serif"],
         mono: ["JetBrains Mono", "ui-monospace", "monospace"],
+        display: ["Bungee", "Inter", "system-ui", "sans-serif"],
+        marker: ["Permanent Marker", "Inter", "cursive"],
       },
     },
   },

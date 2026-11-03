@@ -77,8 +77,8 @@ export default function StateView({ state, transport, error, embedded = false }:
       {!embedded && (
       <header className="sticky top-0 z-30 border-b border-edge/80 bg-night/90 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6">
-          <a href="/" className="flex items-center gap-2 whitespace-nowrap font-extrabold tracking-wide">
-            <span className="inline-block h-3 w-3 rounded-full bg-signal shadow-[0_0_14px_rgba(255,122,26,0.6)]" />
+          <a href="/" className="flex items-center gap-2 whitespace-nowrap font-display tracking-wide text-gold">
+            <span className="inline-block h-3 w-3 rounded-full bg-signal shadow-[0_0_16px_rgba(255,122,26,0.85)]" />
             ROBO DEEBO
           </a>
           <nav className="flex items-center gap-3 whitespace-nowrap text-xs text-dim sm:gap-5 sm:text-sm">

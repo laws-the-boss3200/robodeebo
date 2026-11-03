@@ -29,7 +29,7 @@ interface ScanResult {
 
 const CHIP: Record<Verdict, string> = {
   safe: "border-safe/40 bg-safe/10 text-safe",
-  flagged: "border-danger/40 bg-danger/10 text-danger",
+  flagged: "border-danger/60 bg-danger/15 text-danger shadow-[0_0_16px_rgba(255,77,79,0.2)]",
   unchecked: "border-warn/40 bg-warn/10 text-warn",
 };
 

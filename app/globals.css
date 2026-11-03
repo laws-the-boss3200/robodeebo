@@ -3,5 +3,13 @@
 @tailwind utilities;
 
 :root { color-scheme: dark; }
-body { @apply bg-night text-ink font-sans antialiased; }
+body {
+  @apply text-ink font-sans antialiased;
+  background-color: #06080f;
+  background-image:
+    radial-gradient(70% 50% at 50% -10%, rgba(255, 200, 87, 0.07), transparent 65%),
+    radial-gradient(60% 60% at 100% 0%, rgba(255, 122, 26, 0.05), transparent 60%);
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
 .tabular { font-variant-numeric: tabular-nums; }

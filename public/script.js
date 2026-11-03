@@ -3,7 +3,10 @@ document.addEventListener('DOMContentLoaded', () => {
   // Smooth open of all anchor links already handled by CSS; nothing else required.
   // Optional: highlight active nav section
   const links = document.querySelectorAll('.nav-links a');
-  const sections = [...links].map(l => document.querySelector(l.getAttribute('href'))).filter(Boolean);
+  const sections = [...links]
+    .filter(l => (l.getAttribute('href') || '').startsWith('#'))
+    .map(l => document.querySelector(l.getAttribute('href')))
+    .filter(Boolean);
   const obs = new IntersectionObserver((entries) => {
     entries.forEach(e => {
       if (e.isIntersecting) {

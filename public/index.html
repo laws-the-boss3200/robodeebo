@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Robo Deebo — AI inbox security that shows its work</title>
   <meta name="description" content="Robo Deebo reads your incoming mail for phishing, suspicious sign-ins and malicious links, names the tactic, and holds anything it cannot verify. Free for now." />
-  <meta name="theme-color" content="#0b0d12" />
+  <meta name="theme-color" content="#06080f" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&family=Permanent+Marker&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
   <link rel="icon" type="image/svg+xml" href="favicon.svg" />
   <link rel="canonical" href="https://robodeebo.online/" />
@@ -28,10 +28,10 @@
   <!-- NAV -->
   <header class="nav">
     <a class="brand" href="#top">
-      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 64 64" width="22" height="22"><rect x="8" y="14" width="48" height="40" rx="13" fill="#3d4354"/><rect x="4" y="26" width="6" height="14" rx="3" fill="#2f3542"/><rect x="54" y="26" width="6" height="14" rx="3" fill="#2f3542"/><rect x="30" y="4" width="4" height="10" rx="2" fill="#2f3542"/><circle cx="32" cy="6" r="4" fill="#ff7a1a"/><rect x="15" y="24" width="34" height="14" rx="7" fill="#0b0d12"/><circle cx="24.5" cy="31" r="3.2" fill="#ff7a1a"/><circle cx="39.5" cy="31" r="3.2" fill="#ff7a1a"/><rect x="24" y="44" width="16" height="3" rx="1.5" fill="#2a2e3a"/></svg></span>
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 64 64" width="22" height="22"><rect x="8" y="14" width="48" height="40" rx="13" fill="#3d4354"/><rect x="4" y="26" width="6" height="14" rx="3" fill="#2f3542"/><rect x="54" y="26" width="6" height="14" rx="3" fill="#2f3542"/><rect x="30" y="4" width="4" height="10" rx="2" fill="#2f3542"/><circle cx="32" cy="6" r="4" fill="#ff7a1a"/><rect x="15" y="24" width="34" height="14" rx="7" fill="#06080f"/><circle cx="24.5" cy="31" r="3.2" fill="#ff7a1a"/><circle cx="39.5" cy="31" r="3.2" fill="#ff7a1a"/><rect x="24" y="44" width="16" height="3" rx="1.5" fill="#2a2e3a"/></svg></span>
       <span class="brand-name">ROBO DEEBO</span>
     </a>
-    <nav class="nav-links">
+    <nav class="nav-links" aria-label="Main">
       <a href="#how">How it works</a>
       <a href="#threat">Link verdicts</a>
       <a href="/threat-engine">Threat engine</a>
@@ -80,29 +80,56 @@
       </div>
     </section>
 
-    <!-- COVERAGE -->
+    <!-- PORCH AT NIGHT -->
+    <section class="porch-band">
+      <div class="wrap porch-inner">
+        <figure class="porch-art">
+          <img src="img/porch-night.svg" width="1600" height="900" loading="lazy" decoding="async" alt="Illustration of a front porch at night: concrete steps, a metal railing, a screen door, a bare glowing porch bulb, lawn chairs, a chain-link fence and a quiet street beyond it, with Robo Deebo standing under the light deciding who gets in" />
+          <span class="porch-plate">FRONT PORCH · OPEN ALL NIGHT</span>
+        </figure>
+        <div class="porch-copy">
+          <p class="eyebrow">THE DOOR</p>
+          <h2>Deebo's posted up under the porch light</h2>
+          <p class="section-lead">
+            Every message has to walk up these steps. Deebo checks the name, the address, the story and
+            every link before anybody gets inside. If he can't verify you, you're not coming through.
+          </p>
+          <p class="hand">You want in? Get cleared.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- DOOR POLICY -->
     <section class="section" id="coverage">
       <div class="wrap">
-        <p class="eyebrow">COVERAGE</p>
-        <h2>What Deebo watches</h2>
-        <p class="section-lead">Most of what goes wrong in an inbox falls into four categories. Deebo watches for all four continuously, rather than when you remember to look.</p>
+        <p class="eyebrow">DOOR POLICY</p>
+        <h2>Four things don't get past the door</h2>
+        <p class="section-lead">Most of what goes wrong in an inbox walks in through one of four doors. Deebo stands on all four, all the time, instead of checking when you remember to look.</p>
         <div class="cards four">
-          <article class="card">
+          <article class="card policy">
+            <span class="policy-num">01</span>
+            <span class="policy-stamp">NO ENTRY</span>
             <div class="icon gpp_maybe" aria-hidden="true"></div>
             <h3>Phishing attempts</h3>
             <p>Urgency, authority appeals and credential-harvesting pretexts are read before the message renders, and the tactic it leans on is named beside it.</p>
           </article>
-          <article class="card">
+          <article class="card policy">
+            <span class="policy-num">02</span>
+            <span class="policy-stamp">NO ENTRY</span>
             <div class="icon login" aria-hidden="true"></div>
             <h3>Suspicious sign-ins</h3>
             <p>Sign-in attempts are run through a strict velocity check and verified against known devices, and a session that fails check gets its tokens revoked automatically.</p>
           </article>
-          <article class="card">
+          <article class="card policy">
+            <span class="policy-num">03</span>
+            <span class="policy-stamp">NO ENTRY</span>
             <div class="icon link_off" aria-hidden="true"></div>
             <h3>Malicious links</h3>
             <p>Shortened, encoded and malformed URLs are unwound to where they actually lead and checked against two reputation sources, then labelled safe or flagged.</p>
           </article>
-          <article class="card">
+          <article class="card policy">
+            <span class="policy-num">04</span>
+            <span class="policy-stamp">NO ENTRY</span>
             <div class="icon fingerprint" aria-hidden="true"></div>
             <h3>Spoofed senders</h3>
             <p>SPF, DKIM and DMARC are cross-referenced against a history of who actually emails you, so a spoofed display name or a domain registered last week doesn't get through.</p>
@@ -116,7 +143,7 @@
       <div class="wrap">
         <p class="eyebrow">LINK VERDICTS</p>
         <h2>Every link gets a verdict before you click it</h2>
-        <p class="section-lead">A verdict is only worth trusting if you can see how it was reached. Deebo unwinds the link to its real destination first, checks it against reputation sources, and returns one of two labels: <strong>safe</strong> or <strong>flagged</strong>. Never a score you have to interpret. If it cannot verify a link at all, the message is held.</p>
+        <p class="section-lead">A verdict is only worth trusting if you can see how it was reached. Deebo unwinds the link to its real destination first, checks it against reputation sources, and returns one of two labels: <strong class="strong">safe</strong> or <strong class="strong">flagged</strong>. Never a score you have to interpret. If it cannot verify a link at all, the message is held.</p>
         <div class="verdict-list">
           <div class="verdict-item">
             <span class="verdict-icon build" aria-hidden="true"></span>
@@ -136,7 +163,7 @@
             <span class="verdict-icon label" aria-hidden="true"></span>
             <div>
               <h3>One of two labels</h3>
-              <p>The inbox shows two labels: <strong>Cleared at the door</strong> or <strong>Not getting in</strong>. No percentages, no hedging, nothing left for you to weigh up.</p>
+              <p>The inbox shows two labels: <strong class="strong">Cleared at the door</strong> or <strong class="strong">Not getting in</strong>. No percentages, no hedging, nothing left for you to weigh up.</p>
             </div>
           </div>
         </div>
@@ -187,7 +214,18 @@
           <a class="btn btn-secondary" href="/dashboard">Open the dashboard</a>
         </div>
         <div class="monitor" aria-hidden="true">
-          <div class="monitor-screen"></div>
+          <div class="monitor-screen">
+            <div class="monitor-bar">
+              <span></span><span></span><span></span>
+              <em>ROBO DEEBO · INBOX</em>
+            </div>
+            <div class="monitor-body">
+              <div class="mrow"><b>Payroll &lt;payroll@acme.example&gt;</b><i class="mclear">Cleared at the door</i></div>
+              <div class="mrow"><b>IT Helpdesk &lt;it@acme-support.example&gt;</b><i class="mflag">Not getting in</i></div>
+              <div class="mrow"><b>Unknown sender &lt;billing@acme-secure.example&gt;</b><i class="mflag">Not getting in</i></div>
+              <div class="mterm">deebo &gt; 2 held at the door. Nothing gets delivered until you sign off.</div>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -201,7 +239,7 @@
         <div class="cards two">
           <div class="feature">
             <span class="ficon" aria-hidden="true"></span>
-            <div><h3>Quarantine by default</h3><p>Anything Deebo cannot verify is held instead of delivered. You see it in the inbox as <strong>Not getting in</strong>, with the reason it was held.</p></div>
+            <div><h3>Quarantine by default</h3><p>Anything Deebo cannot verify is held instead of delivered. You see it in the inbox as <strong class="strong">Not getting in</strong>, with the reason it was held.</p></div>
           </div>
           <div class="feature">
             <span class="ficon" aria-hidden="true"></span>
@@ -292,14 +330,17 @@
     </section>
   </main>
 
+  <div class="chain-strip" aria-hidden="true"></div>
+
   <footer class="footer">
     <div class="wrap footer-grid">
       <div>
         <div class="brand brand-footer">
-          <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 64 64" width="22" height="22"><rect x="8" y="14" width="48" height="40" rx="13" fill="#3d4354"/><rect x="4" y="26" width="6" height="14" rx="3" fill="#2f3542"/><rect x="54" y="26" width="6" height="14" rx="3" fill="#2f3542"/><rect x="30" y="4" width="4" height="10" rx="2" fill="#2f3542"/><circle cx="32" cy="6" r="4" fill="#ff7a1a"/><rect x="15" y="24" width="34" height="14" rx="7" fill="#0b0d12"/><circle cx="24.5" cy="31" r="3.2" fill="#ff7a1a"/><circle cx="39.5" cy="31" r="3.2" fill="#ff7a1a"/><rect x="24" y="44" width="16" height="3" rx="1.5" fill="#2a2e3a"/></svg></span>
+          <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 64 64" width="22" height="22"><rect x="8" y="14" width="48" height="40" rx="13" fill="#3d4354"/><rect x="4" y="26" width="6" height="14" rx="3" fill="#2f3542"/><rect x="54" y="26" width="6" height="14" rx="3" fill="#2f3542"/><rect x="30" y="4" width="4" height="10" rx="2" fill="#2f3542"/><circle cx="32" cy="6" r="4" fill="#ff7a1a"/><rect x="15" y="24" width="34" height="14" rx="7" fill="#06080f"/><circle cx="24.5" cy="31" r="3.2" fill="#ff7a1a"/><circle cx="39.5" cy="31" r="3.2" fill="#ff7a1a"/><rect x="24" y="44" width="16" height="3" rx="1.5" fill="#2a2e3a"/></svg></span>
           <span class="brand-name">ROBO DEEBO</span>
         </div>
         <p class="muted">Get in touch: <a href="mailto:iam3two@gmail.com">iam3two@gmail.com</a></p>
+        <p class="footer-tag" aria-hidden="true">open all night</p>
       </div>
       <div>
         <p class="footer-head">Product</p>

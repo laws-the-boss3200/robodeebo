@@ -58,7 +58,11 @@ function ago(ts: number, now: number) {
 
 function Badge({ quarantined }: { quarantined: boolean }) {
   return (
-    <span className={`whitespace-nowrap rounded-md border px-2 py-0.5 text-[11px] font-bold ${quarantined ? BADGE.flagged : BADGE.cleared}`}>
+    <span
+      className={`whitespace-nowrap rounded-md border px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide ${
+        quarantined ? "border-danger/60 bg-danger/15 text-danger shadow-[0_0_16px_rgba(255,77,79,0.22)]" : BADGE.cleared
+      }`}
+    >
       {quarantined ? "Not getting in" : "Cleared at the door"}
     </span>
   );
@@ -154,10 +158,18 @@ export default function Workspace({ convexUrl }: { convexUrl: string | null }) {
 
   return (
     <div className="min-h-dvh">
-      <header className="sticky top-0 z-30 border-b border-edge/80 bg-night/90 backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
-          <a href="/" className="flex items-center gap-2 whitespace-nowrap font-extrabold tracking-wide">
-            <span className="inline-block h-3 w-3 rounded-full bg-signal shadow-[0_0_14px_rgba(255,122,26,0.6)]" />
+      <header className="sticky top-0 z-30 border-b border-gold/25 bg-[#070a13]/95 backdrop-blur">
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(120%_160%_at_50%_-70%,rgba(255,200,87,0.24),rgba(255,122,26,0.07)_42%,transparent_70%)]" aria-hidden="true" />
+        <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 w-1 bg-gradient-to-b from-gold/90 via-gold/25 to-gold/80" />
+        <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 w-1 bg-gradient-to-b from-gold/90 via-gold/25 to-gold/80" />
+        <svg aria-hidden="true" viewBox="0 0 1600 8" preserveAspectRatio="none" className="pointer-events-none absolute inset-x-0 bottom-0 h-2 w-full opacity-80">
+          <path d="M2 1 C 420 9, 1180 9, 1598 1" fill="none" stroke="#8c2734" strokeWidth="2.5" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+          <circle cx="2" cy="1" r="2" fill="#ffc857" />
+          <circle cx="1598" cy="1" r="2" fill="#ffc857" />
+        </svg>
+        <div className="relative mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
+          <a href="/" className="flex items-center gap-2 whitespace-nowrap font-display tracking-wide text-gold">
+            <span className="inline-block h-3 w-3 rounded-full bg-signal shadow-[0_0_16px_rgba(255,122,26,0.85)]" />
             ROBO DEEBO
           </a>
           <nav className="flex items-center gap-2 text-xs sm:gap-4 sm:text-sm">
@@ -170,18 +182,26 @@ export default function Workspace({ convexUrl }: { convexUrl: string | null }) {
 
       <main className="mx-auto max-w-7xl px-3 py-5 sm:px-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex rounded-xl border border-edge bg-panel p-1" role="tablist" aria-label="Dashboard views">
-            {(["inbox", "firewall", "activity", "checks"] as Tab[]).map((t) => (
-              <button
-                key={t}
-                role="tab"
-                aria-selected={tab === t}
-                onClick={() => setTab(t)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-semibold capitalize sm:text-sm ${tab === t ? "bg-signal text-night" : "text-dim hover:text-ink"}`}
-              >
-                {t === "firewall" ? "Firewall monitor" : t === "activity" ? "Activity log" : t === "checks" ? "Security checks" : "Inbox"}
-              </button>
-            ))}
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap rounded-xl border border-edge bg-panel p-1" role="tablist" aria-label="Dashboard views">
+              {(["inbox", "firewall", "activity", "checks"] as Tab[]).map((t) => (
+                <button
+                  key={t}
+                  role="tab"
+                  aria-selected={tab === t}
+                  onClick={() => setTab(t)}
+                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold capitalize transition sm:text-sm ${tab === t ? "bg-signal text-night shadow-[0_0_18px_rgba(255,122,26,0.35)]" : "text-dim hover:text-ink"}`}
+                >
+                  {t === "firewall" ? "Firewall monitor" : t === "activity" ? "Activity log" : t === "checks" ? "Security checks" : "Inbox"}
+                </button>
+              ))}
+            </div>
+            {quarantined.length > 0 && (
+              <span className="flex items-center gap-1.5 rounded-lg border border-danger/50 bg-danger/10 px-2 py-1 text-xs font-bold text-danger">
+                <span className="inline-block h-2 w-2 rounded-full bg-danger" />
+                {quarantined.length} held
+              </span>
+            )}
           </div>
           <div className="font-mono text-[11px] text-dim">
             {state ? `${state.account.email} · backend ${state.backend}` : "signed out"}
@@ -287,7 +307,7 @@ export default function Workspace({ convexUrl }: { convexUrl: string | null }) {
                     <ul className="mt-2 max-h-[62vh] divide-y divide-edge/60 overflow-auto">
                       {messages.map((m) => (
                         <li key={m.id}>
-                          <button onClick={() => setSelected(m.id)} className={`w-full px-4 py-3 text-left ${active?.id === m.id ? "bg-night/70" : "hover:bg-night/40"}`}>
+                          <button onClick={() => setSelected(m.id)} className={`w-full border-l-2 px-4 py-3 text-left ${m.quarantined ? "border-danger/80 bg-danger/[0.07]" : "border-transparent"} ${active?.id === m.id ? "bg-night/70" : "hover:bg-night/40"}`}>
                             <div className="flex items-center justify-between gap-2">
                               <span className="truncate text-sm font-semibold">{m.fromName || m.fromAddress}</span>
                               <Badge quarantined={m.quarantined} />
