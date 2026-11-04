@@ -1,0 +1,582 @@
+{
+  "console": [
+    "landing-desktop: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "dashboard-signed-out-desktop: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "landing-mobile: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "dashboard-signed-out-mobile: Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+  ],
+  "pageErrors": [],
+  "failedRequests": [],
+  "brokenImages": [],
+  "overflow": [],
+  "links": [
+    {
+      "href": "#top",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "href": "#how",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "href": "#threat",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "href": "/threat-engine",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "href": "ecosystem.html",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "href": "/dashboard",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "href": "#faq",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "href": "/login",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "href": "/signup",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "href": "/privacy",
+      "status": 200,
+      "ok": true
+    }
+  ],
+  "contrast": [
+    {
+      "page": "landing-desktop",
+      "name": "h1",
+      "ratio": 17.23,
+      "large": true,
+      "size": 46.4,
+      "ok": true
+    },
+    {
+      "page": "landing-desktop",
+      "name": "h2",
+      "ratio": 13.01,
+      "large": true,
+      "size": 33.6,
+      "ok": true
+    },
+    {
+      "page": "landing-desktop",
+      "name": "lead",
+      "ratio": 10.89,
+      "large": false,
+      "size": 17.28,
+      "ok": true
+    },
+    {
+      "page": "landing-desktop",
+      "name": "eyebrow",
+      "ratio": 14.71,
+      "large": false,
+      "size": 15.2,
+      "ok": true
+    },
+    {
+      "page": "landing-desktop",
+      "name": "nav link",
+      "ratio": 10.89,
+      "large": false,
+      "size": 14.4,
+      "ok": true
+    },
+    {
+      "page": "landing-desktop",
+      "name": "card body",
+      "ratio": 10.89,
+      "large": false,
+      "size": 14.72,
+      "ok": true
+    },
+    {
+      "page": "landing-desktop",
+      "name": "policy body",
+      "ratio": 10.89,
+      "large": false,
+      "size": 14.72,
+      "ok": true
+    },
+    {
+      "page": "landing-desktop",
+      "name": "primary button",
+      "ratio": 9.31,
+      "large": false,
+      "size": 15.2,
+      "ok": true
+    },
+    {
+      "page": "landing-desktop",
+      "name": "footer link",
+      "ratio": 10.89,
+      "large": false,
+      "size": 14.4,
+      "ok": true
+    },
+    {
+      "page": "dashboard-signed-out-desktop",
+      "name": "h1",
+      "ratio": 15.8,
+      "large": true,
+      "size": 20,
+      "ok": true
+    },
+    {
+      "page": "signup-desktop",
+      "name": "h1",
+      "ratio": 17.23,
+      "large": true,
+      "size": 24,
+      "ok": true
+    },
+    {
+      "page": "login-desktop",
+      "name": "h1",
+      "ratio": 17.23,
+      "large": true,
+      "size": 24,
+      "ok": true
+    },
+    {
+      "page": "threat-engine-desktop",
+      "name": "h1",
+      "ratio": 17.23,
+      "large": true,
+      "size": 46.4,
+      "ok": true
+    },
+    {
+      "page": "threat-engine-desktop",
+      "name": "h2",
+      "ratio": 13.01,
+      "large": true,
+      "size": 33.6,
+      "ok": true
+    },
+    {
+      "page": "threat-engine-desktop",
+      "name": "eyebrow",
+      "ratio": 14.71,
+      "large": false,
+      "size": 15.2,
+      "ok": true
+    },
+    {
+      "page": "threat-engine-desktop",
+      "name": "nav link",
+      "ratio": 10.89,
+      "large": false,
+      "size": 14.4,
+      "ok": true
+    },
+    {
+      "page": "threat-engine-desktop",
+      "name": "footer link",
+      "ratio": 10.89,
+      "large": false,
+      "size": 14.4,
+      "ok": true
+    },
+    {
+      "page": "privacy-desktop",
+      "name": "h1",
+      "ratio": 17.23,
+      "large": true,
+      "size": 46.4,
+      "ok": true
+    },
+    {
+      "page": "privacy-desktop",
+      "name": "h2",
+      "ratio": 13.01,
+      "large": true,
+      "size": 33.6,
+      "ok": true
+    },
+    {
+      "page": "privacy-desktop",
+      "name": "eyebrow",
+      "ratio": 14.71,
+      "large": false,
+      "size": 15.2,
+      "ok": true
+    },
+    {
+      "page": "privacy-desktop",
+      "name": "nav link",
+      "ratio": 10.89,
+      "large": false,
+      "size": 14.4,
+      "ok": true
+    },
+    {
+      "page": "privacy-desktop",
+      "name": "footer link",
+      "ratio": 10.89,
+      "large": false,
+      "size": 14.4,
+      "ok": true
+    },
+    {
+      "page": "ecosystem-desktop",
+      "name": "h1",
+      "ratio": 17.23,
+      "large": true,
+      "size": 46.4,
+      "ok": true
+    },
+    {
+      "page": "ecosystem-desktop",
+      "name": "eyebrow",
+      "ratio": 14.71,
+      "large": false,
+      "size": 15.2,
+      "ok": true
+    },
+    {
+      "page": "ecosystem-desktop",
+      "name": "nav link",
+      "ratio": 10.89,
+      "large": false,
+      "size": 14.4,
+      "ok": true
+    },
+    {
+      "page": "ecosystem-desktop",
+      "name": "primary button",
+      "ratio": 9.31,
+      "large": false,
+      "size": 15.2,
+      "ok": true
+    },
+    {
+      "page": "landing-mobile",
+      "name": "h1",
+      "ratio": 17.23,
+      "large": true,
+      "size": 28,
+      "ok": true
+    },
+    {
+      "page": "landing-mobile",
+      "name": "h2",
+      "ratio": 13.01,
+      "large": false,
+      "size": 23.2,
+      "ok": true
+    },
+    {
+      "page": "landing-mobile",
+      "name": "lead",
+      "ratio": 10.89,
+      "large": false,
+      "size": 17.28,
+      "ok": true
+    },
+    {
+      "page": "landing-mobile",
+      "name": "eyebrow",
+      "ratio": 14.71,
+      "large": false,
+      "size": 15.2,
+      "ok": true
+    },
+    {
+      "page": "landing-mobile",
+      "name": "nav link",
+      "ratio": 10.89,
+      "large": false,
+      "size": 14.4,
+      "ok": true
+    },
+    {
+      "page": "landing-mobile",
+      "name": "card body",
+      "ratio": 10.89,
+      "large": false,
+      "size": 14.72,
+      "ok": true
+    },
+    {
+      "page": "landing-mobile",
+      "name": "policy body",
+      "ratio": 10.89,
+      "large": false,
+      "size": 14.72,
+      "ok": true
+    },
+    {
+      "page": "landing-mobile",
+      "name": "primary button",
+      "ratio": 9.31,
+      "large": false,
+      "size": 13.6,
+      "ok": true
+    },
+    {
+      "page": "landing-mobile",
+      "name": "footer link",
+      "ratio": 10.89,
+      "large": false,
+      "size": 14.4,
+      "ok": true
+    },
+    {
+      "page": "dashboard-signed-out-mobile",
+      "name": "h1",
+      "ratio": 15.8,
+      "large": true,
+      "size": 20,
+      "ok": true
+    },
+    {
+      "page": "signup-mobile",
+      "name": "h1",
+      "ratio": 17.23,
+      "large": true,
+      "size": 24,
+      "ok": true
+    },
+    {
+      "page": "login-mobile",
+      "name": "h1",
+      "ratio": 17.23,
+      "large": true,
+      "size": 24,
+      "ok": true
+    },
+    {
+      "page": "threat-engine-mobile",
+      "name": "h1",
+      "ratio": 17.23,
+      "large": true,
+      "size": 28,
+      "ok": true
+    },
+    {
+      "page": "threat-engine-mobile",
+      "name": "h2",
+      "ratio": 13.01,
+      "large": false,
+      "size": 23.2,
+      "ok": true
+    },
+    {
+      "page": "threat-engine-mobile",
+      "name": "eyebrow",
+      "ratio": 14.71,
+      "large": false,
+      "size": 15.2,
+      "ok": true
+    },
+    {
+      "page": "threat-engine-mobile",
+      "name": "nav link",
+      "ratio": 10.89,
+      "large": false,
+      "size": 14.4,
+      "ok": true
+    },
+    {
+      "page": "threat-engine-mobile",
+      "name": "footer link",
+      "ratio": 10.89,
+      "large": false,
+      "size": 14.4,
+      "ok": true
+    },
+    {
+      "page": "privacy-mobile",
+      "name": "h1",
+      "ratio": 17.23,
+      "large": true,
+      "size": 28,
+      "ok": true
+    },
+    {
+      "page": "privacy-mobile",
+      "name": "h2",
+      "ratio": 13.01,
+      "large": false,
+      "size": 23.2,
+      "ok": true
+    },
+    {
+      "page": "privacy-mobile",
+      "name": "eyebrow",
+      "ratio": 14.71,
+      "large": false,
+      "size": 15.2,
+      "ok": true
+    },
+    {
+      "page": "privacy-mobile",
+      "name": "nav link",
+      "ratio": 10.89,
+      "large": false,
+      "size": 14.4,
+      "ok": true
+    },
+    {
+      "page": "privacy-mobile",
+      "name": "footer link",
+      "ratio": 10.89,
+      "large": false,
+      "size": 14.4,
+      "ok": true
+    },
+    {
+      "page": "ecosystem-mobile",
+      "name": "h1",
+      "ratio": 17.23,
+      "large": true,
+      "size": 28,
+      "ok": true
+    },
+    {
+      "page": "ecosystem-mobile",
+      "name": "eyebrow",
+      "ratio": 14.71,
+      "large": false,
+      "size": 15.2,
+      "ok": true
+    },
+    {
+      "page": "ecosystem-mobile",
+      "name": "nav link",
+      "ratio": 10.89,
+      "large": false,
+      "size": 14.4,
+      "ok": true
+    },
+    {
+      "page": "ecosystem-mobile",
+      "name": "primary button",
+      "ratio": 9.31,
+      "large": false,
+      "size": 13.6,
+      "ok": true
+    }
+  ],
+  "forms": {
+    "signup": {
+      "ok": true,
+      "email": "design1793664306374@example.com"
+    },
+    "tabs": [
+      "Inbox",
+      "Firewall monitor",
+      "Activity log",
+      "Security checks"
+    ],
+    "loginFormInputs": 2
+  },
+  "shots": [
+    {
+      "label": "landing-desktop",
+      "status": 200,
+      "file": "/workspace/chats/0d0a28ba44243c675aca7ff6/artifacts/landing-desktop.png"
+    },
+    {
+      "label": "dashboard-signed-out-desktop",
+      "status": 200,
+      "file": "/workspace/chats/0d0a28ba44243c675aca7ff6/artifacts/dashboard-signed-out-desktop.png"
+    },
+    {
+      "label": "signup-desktop",
+      "status": 200,
+      "file": "/workspace/chats/0d0a28ba44243c675aca7ff6/artifacts/signup-desktop.png"
+    },
+    {
+      "label": "login-desktop",
+      "status": 200,
+      "file": "/workspace/chats/0d0a28ba44243c675aca7ff6/artifacts/login-desktop.png"
+    },
+    {
+      "label": "threat-engine-desktop",
+      "status": 200,
+      "file": "/workspace/chats/0d0a28ba44243c675aca7ff6/artifacts/threat-engine-desktop.png"
+    },
+    {
+      "label": "privacy-desktop",
+      "status": 200,
+      "file": "/workspace/chats/0d0a28ba44243c675aca7ff6/artifacts/privacy-desktop.png"
+    },
+    {
+      "label": "ecosystem-desktop",
+      "status": 200,
+      "file": "/workspace/chats/0d0a28ba44243c675aca7ff6/artifacts/ecosystem-desktop.png"
+    },
+    {
+      "label": "landing-mobile",
+      "status": 200,
+      "file": "/workspace/chats/0d0a28ba44243c675aca7ff6/artifacts/landing-mobile.png"
+    },
+    {
+      "label": "dashboard-signed-out-mobile",
+      "status": 200,
+      "file": "/workspace/chats/0d0a28ba44243c675aca7ff6/artifacts/dashboard-signed-out-mobile.png"
+    },
+    {
+      "label": "signup-mobile",
+      "status": 200,
+      "file": "/workspace/chats/0d0a28ba44243c675aca7ff6/artifacts/signup-mobile.png"
+    },
+    {
+      "label": "login-mobile",
+      "status": 200,
+      "file": "/workspace/chats/0d0a28ba44243c675aca7ff6/artifacts/login-mobile.png"
+    },
+    {
+      "label": "threat-engine-mobile",
+      "status": 200,
+      "file": "/workspace/chats/0d0a28ba44243c675aca7ff6/artifacts/threat-engine-mobile.png"
+    },
+    {
+      "label": "privacy-mobile",
+      "status": 200,
+      "file": "/workspace/chats/0d0a28ba44243c675aca7ff6/artifacts/privacy-mobile.png"
+    },
+    {
+      "label": "ecosystem-mobile",
+      "status": 200,
+      "file": "/workspace/chats/0d0a28ba44243c675aca7ff6/artifacts/ecosystem-mobile.png"
+    },
+    {
+      "label": "dashboard-authed-desktop",
+      "status": 200,
+      "file": "/workspace/chats/0d0a28ba44243c675aca7ff6/artifacts/dashboard-authed-desktop.png"
+    },
+    {
+      "label": "dashboard-authed-mobile",
+      "status": 200,
+      "file": "/workspace/chats/0d0a28ba44243c675aca7ff6/artifacts/dashboard-authed-mobile.png"
+    },
+    {
+      "label": "dashboard-checks-mobile",
+      "status": 200,
+      "file": "/workspace/chats/0d0a28ba44243c675aca7ff6/artifacts/dashboard-checks-mobile.png"
+    }
+  ]
+}

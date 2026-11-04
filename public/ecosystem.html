@@ -70,24 +70,38 @@ npm run dev
   <script>
     const BASE = window.location.origin;
     const statusEl = document.getElementById('status');
+    const LAST_UP_KEY = 'deebo.ecosystem.lastUp';
+    function lastUpMap(){ try { return JSON.parse(localStorage.getItem(LAST_UP_KEY) || '{}'); } catch(e){ return {}; } }
+    function rememberUp(key){ try { const m = lastUpMap(); m[key] = Date.now(); localStorage.setItem(LAST_UP_KEY, JSON.stringify(m)); } catch(e){} }
+    function ago(ts){ if(!ts) return null; const s = Math.max(0, Math.round((Date.now()-ts)/1000));
+      if (s < 60) return s + 's ago'; if (s < 3600) return Math.floor(s/60) + 'm ago';
+      if (s < 86400) return Math.floor(s/3600) + 'h ago'; return Math.floor(s/86400) + 'd ago'; }
     function pill(s){ if(s==='up')return'<span class="status-pill status-up">UP</span>';
-      if(s==='circuit-open')return'<span class="status-pill status-open">CIRCUIT OPEN</span>';
-      return'<span class="status-pill status-down">DOWN</span>'; }
-    async function load(){
+      if(s==='circuit-open')return'<span class="status-pill status-open">RETRYING</span>';
+      return'<span class="status-pill status-down">OFFLINE</span>'; }
+    function card(s){
+      const up = s.status === 'up';
+      if (up) rememberUp(s.key);
+      const seen = ago(Math.max(s.lastUpAt || 0, lastUpMap()[s.key] || 0));
+      return `<div class="site-card">
+        <h3>${s.name}</h3>
+        <div class="meta">${s.url}</div>
+        <div>${pill(s.status)} ${s.latencyMs?'<span class="meta"> · '+s.latencyMs+'ms</span>':''}</div>
+        ${s.httpStatus?'<div class="meta">HTTP '+s.httpStatus+'</div>':''}
+        ${up ? '' : `<div class="meta">Offline, retrying automatically. ${seen ? 'Last seen up ' + seen + '.' : 'Not seen up yet.'}</div>`}
+        ${up ? '' : '<div style="margin-top:6px"><button type="button" class="btn btn-secondary" data-retry="1">Retry now</button></div>'}
+        <div style="margin-top:6px"><a class="btn btn-secondary" href="${s.url}" target="_blank" rel="noopener">Visit</a></div>
+      </div>`;
+    }
+    async function load(force){
       try {
-        const r = await fetch(BASE+'/api/status');
+        const r = await fetch(BASE+'/api/status'+(force?'?refresh=1':''), { cache: 'no-store' });
         const d = await r.json();
-        statusEl.innerHTML = d.sites.map(s => `
-          <div class="site-card">
-            <h3>${s.name}</h3>
-            <div class="meta">${s.url}</div>
-            <div>${pill(s.status)} ${s.latencyMs?'<span class="meta"> · '+s.latencyMs+'ms</span>':''}</div>
-            ${s.httpStatus?'<div class="meta">HTTP '+s.httpStatus+'</div>':''}
-            ${s.error?'<div class="meta" style="color:#e74c3c">'+s.error+'</div>':''}
-            <div style="margin-top:6px"><a class="btn btn-secondary" href="${s.url}" target="_blank" rel="noopener">Visit</a></div>
-          </div>`).join('');
+        statusEl.innerHTML = d.sites.map(card).join('');
+        statusEl.querySelectorAll('button[data-retry]').forEach(b => b.addEventListener('click', () => load(true)));
       } catch(e){
-        statusEl.innerHTML = '<p class="muted">Orchestrator offline. The status API is temporarily unavailable.</p>';
+        statusEl.innerHTML = '<p class="muted">Status check did not answer. Retrying automatically in a moment…</p>';
+        setTimeout(load, 4000);
       }
     }
     load(); setInterval(load, 15000);

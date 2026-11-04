@@ -131,6 +131,6 @@ npx tsx scripts/smoke.ts http://127.0.0.1:4097
 
 ## Mesh sources
 
-- CTO copilot beta (`*.ctonew.app`) is a monitored mesh surface on `/api/status` and the dashboard.
+- The CTO copilot is part of this app (`/api/copilot`, `components/CopilotPanel`) and is monitored on its permanent health route `/api/copilot/health` via `/api/status`. No external preview host is in the mesh config.
 - CREAO is reached through `/api/creao/run`. To bring CREAO-generated UI modules into this repo, export them as React/TSX into `components/creao/` and import them from an `app/` route. Tailwind already scans `components/**`.
 - `public/` holds the original static front door, ecosystem and privacy pages, served at `/`, `/ecosystem` and `/privacy`.

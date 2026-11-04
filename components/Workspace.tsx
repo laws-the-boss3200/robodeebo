@@ -4,6 +4,9 @@ import { useCallback, useEffect, useState } from "react";
 import Dashboard from "./Dashboard";
 import CopilotPanel from "./CopilotPanel";
 import SecurityPanel from "./SecurityPanel";
+import { holdReason } from "@/lib/mail/hold";
+import { isDoctypeUrl } from "@/lib/mail/urls";
+import { RELEASE_PHRASE } from "@/lib/workspace/copilot";
 
 interface Message {
   id: string;
@@ -69,10 +72,12 @@ function Badge({ quarantined }: { quarantined: boolean }) {
 }
 
 function LinkVerdicts({ links }: { links: Message["links"] }) {
-  if (!links.length) return <span className="text-xs text-dim">No links</span>;
+  // Doctype declarations and DTD/xmlns URLs are not clickable links: never judged, never shown.
+  const clickable = links.filter((l) => !isDoctypeUrl(l.original) && !isDoctypeUrl(l.finalUrl));
+  if (!clickable.length) return <span className="text-xs text-dim">No links</span>;
   return (
     <ul className="space-y-1">
-      {links.map((l) => (
+      {clickable.map((l) => (
         <li key={l.original + l.finalUrl} className="text-xs">
           <span className={l.verdict === "safe" ? "text-safe" : "text-danger"}>{l.verdict === "safe" ? "Cleared at the door" : "Not getting in"}</span>{" "}
           <span className="break-all font-mono text-dim">{l.finalUrl || l.original}</span>
@@ -80,6 +85,87 @@ function LinkVerdicts({ links }: { links: Message["links"] }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+/**
+ * Release one held message. The button only opens the confirmation step; the
+ * exact sign-off phrase is still required and the server checks it again.
+ */
+function ReleaseControl({ id, onReleased }: { id: string; onReleased: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [phrase, setPhrase] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const ready = phrase.trim().toUpperCase() === RELEASE_PHRASE;
+
+  const release = async () => {
+    if (!ready || busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/mail/release", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ id, phrase }),
+      });
+      const data = (await res.json()) as { ok?: boolean; error?: string };
+      if (!res.ok || !data.ok) throw new Error(data.error ?? "Release failed.");
+      setDone("Released with sign-off. It is logged.");
+      setOpen(false);
+      onReleased();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (done) return <p className="mt-2 text-xs font-semibold text-safe">{done}</p>;
+
+  if (!open) {
+    return (
+      <button
+        onClick={() => setOpen(true)}
+        className="mt-2 rounded-lg border border-danger/50 bg-danger/10 px-3 py-2 text-xs font-bold text-danger"
+      >
+        Release
+      </button>
+    );
+  }
+
+  return (
+    <div className="mt-2 rounded-lg border border-warn/40 bg-warn/10 p-3">
+      <p className="text-xs text-warn">Confirm to release this message. Type the sign-off exactly.</p>
+      <input
+        value={phrase}
+        onChange={(e) => setPhrase(e.target.value)}
+        placeholder={RELEASE_PHRASE}
+        aria-label={`Sign-off: type ${RELEASE_PHRASE}`}
+        autoCapitalize="characters"
+        autoComplete="off"
+        autoCorrect="off"
+        spellCheck={false}
+        className="mt-2 w-full rounded-lg border border-edge bg-night px-3 py-2 font-mono text-xs text-ink placeholder:text-dim focus:border-warn focus:outline-none"
+      />
+      <div className="mt-2 flex flex-wrap gap-2">
+        <button
+          onClick={release}
+          disabled={!ready || busy}
+          className="rounded-lg bg-signal px-3 py-2 text-xs font-bold text-night disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          {busy ? "Releasing…" : "Confirm release"}
+        </button>
+        <button
+          onClick={() => { setOpen(false); setPhrase(""); setError(null); }}
+          className="rounded-lg border border-edge px-3 py-2 text-xs font-semibold text-dim"
+        >
+          Cancel
+        </button>
+      </div>
+      {error && <p className="mt-2 text-xs text-danger">{error}</p>}
+    </div>
   );
 }
 
@@ -154,7 +240,11 @@ export default function Workspace({ convexUrl }: { convexUrl: string | null }) {
   const messages = state?.messages ?? [];
   const active = messages.find((m) => m.id === selected) ?? messages[0];
   const quarantined = messages.filter((m) => m.quarantined);
-  const flaggedLinks = messages.flatMap((m) => m.links.filter((l) => l.verdict !== "safe").map((l) => ({ ...l, subject: m.subject })));
+  const flaggedLinks = messages.flatMap((m) =>
+    m.links
+      .filter((l) => l.verdict !== "safe" && !isDoctypeUrl(l.original) && !isDoctypeUrl(l.finalUrl))
+      .map((l) => ({ ...l, subject: m.subject })),
+  );
 
   return (
     <div className="min-h-dvh">
@@ -289,7 +379,8 @@ export default function Workspace({ convexUrl }: { convexUrl: string | null }) {
                           <span className="truncate text-sm font-semibold">{m.subject}</span>
                           <Badge quarantined />
                         </div>
-                        <p className="mt-1 text-xs text-dim">To release, type in the terminal on desktop: release {m.id} "I SIGN OFF"</p>
+                        <p className="mt-1 text-xs font-semibold text-danger/90">{holdReason(m)}</p>
+                        <ReleaseControl id={m.id} onReleased={load} />
                       </div>
                     ))}
                     <p className="pt-2 text-xs font-semibold uppercase tracking-wider text-dim">Link verdicts</p>
@@ -314,6 +405,7 @@ export default function Workspace({ convexUrl }: { convexUrl: string | null }) {
                             </div>
                             <div className="mt-0.5 truncate text-sm">{m.subject}</div>
                             <div className="mt-0.5 truncate text-xs text-dim">{m.snippet}</div>
+                            {m.quarantined && <div className="mt-0.5 truncate text-xs font-semibold text-danger/90">{holdReason(m)}</div>}
                             <div className="mt-1 flex flex-wrap gap-1">
                               {m.tactics.slice(0, 3).map((t) => (
                                 <span key={t.id} className="rounded border border-signal/30 bg-signal/10 px-1.5 py-0.5 text-[10px] text-signal">{t.label}</span>
@@ -349,9 +441,10 @@ export default function Workspace({ convexUrl }: { convexUrl: string | null }) {
                         </div>
                       )}
                       {active.quarantined && (
-                        <p className="mt-3 rounded-lg border border-warn/40 bg-warn/10 p-2 text-xs text-warn">
-                          Held, not delivered. Release with <span className="font-mono">release {active.id} &quot;I SIGN OFF&quot;</span> in the terminal.
-                        </p>
+                        <div className="mt-3 rounded-lg border border-warn/40 bg-warn/10 p-2">
+                          <p className="text-xs text-warn">Held, not delivered. <span className="font-semibold">{holdReason(active)}</span></p>
+                          <ReleaseControl id={active.id} onReleased={load} />
+                        </div>
                       )}
                     </div>
                   )}

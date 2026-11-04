@@ -4,7 +4,7 @@
 import { detectPhishing } from "./phishing";
 import { checkUrl, type ReputationDeps } from "./reputation";
 import { checkSender, senderVerified, type SenderDeps } from "./sender";
-import { domainOf, followRedirects, hostOf, stripTracking, unwindUrl, type HeadFetcher } from "./urls";
+import { domainOf, followRedirects, hostOf, isDoctypeUrl, stripTracking, unwindUrl, type HeadFetcher } from "./urls";
 import type { IncomingMessage, LinkFinding, ScanResult } from "./types";
 
 export const MAX_LINKS_SCANNED = 5;
@@ -88,7 +88,9 @@ export async function scanMessage(message: IncomingMessage, deps: ScanDeps = {})
 
   const links: LinkFinding[] = [];
   const seen = new Set<string>();
-  for (const raw of message.links.slice(0, MAX_LINKS_SCANNED)) {
+  // Doctype declarations and DTD/xmlns URLs are not clickable links: never judged.
+  const candidates = message.links.filter((link) => !isDoctypeUrl(link)).slice(0, MAX_LINKS_SCANNED);
+  for (const raw of candidates) {
     const key = raw.trim();
     if (!key || seen.has(key)) continue;
     seen.add(key);

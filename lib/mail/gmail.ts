@@ -3,6 +3,7 @@
 // fetch so the whole flow is testable without Google.
 
 import type { IncomingMessage } from "./types";
+import { isDoctypeUrl } from "./urls";
 
 export const GMAIL_SCOPES = ["https://www.googleapis.com/auth/gmail.readonly", "openid", "email"];
 export const AUTHORIZE_ENDPOINT = "https://accounts.google.com/o/oauth2/v2/auth";
@@ -194,6 +195,8 @@ export function extractLinks(text: string, html = ""): string[] {
     while ((match = LINK_RE.exec(source)) !== null) {
       const value = (match[1] ?? match[0]).trim();
       if (!value || value.startsWith("#") || value.startsWith("mailto:")) continue;
+      // Doctype declarations and DTD/xmlns URLs in HTML mail are not links.
+      if (isDoctypeUrl(value)) continue;
       out.add(value);
       if (out.size >= 25) return [...out];
     }

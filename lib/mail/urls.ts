@@ -94,6 +94,23 @@ export function repairProtocol(raw: string): { url: string; added: boolean } {
   return { url: trimmed, added: false };
 }
 
+/**
+ * Doctype declarations, DTD/entity files and XML namespace identifiers are not
+ * links a person can click. They arrive inside HTML mail bodies and must never
+ * be scanned, judged or shown as a link verdict.
+ */
+const NON_CLICKABLE_URL = [
+  /^<!?\s*doctype/i,
+  /^https?:\/\/(?:www\.)?w3\.org\/1999\//i,
+  /\.(?:dtd|ent)(?:[?#].*)?$/i,
+];
+
+export function isDoctypeUrl(raw: string): boolean {
+  const value = raw.trim();
+  if (!value) return false;
+  return NON_CLICKABLE_URL.some((re) => re.test(value));
+}
+
 /** Remove tracking parameters and normalise the query order for stable lookups. */
 export function stripTracking(url: string): string {
   try {
