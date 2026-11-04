@@ -1,6 +1,6 @@
 import "server-only";
 import { ConvexHttpClient } from "convex/browser";
-import { api } from "@/convex/_generated/api";
+import { api } from "../convex/_generated/api";
 import { inspectPayload, type InspectionInput, type InspectionResult } from "./security/engine";
 import { analyzeTraffic, consumeToken, RATE_LIMITS, type BucketState, type TrafficAnalysis } from "./security/traffic";
 import { summarizeState, type InspectionRecord, type SecurityState } from "./security/state";

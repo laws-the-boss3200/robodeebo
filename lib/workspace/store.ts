@@ -1,6 +1,6 @@
 import "server-only";
 import { ConvexHttpClient } from "convex/browser";
-import { api } from "@/convex/_generated/api";
+import { api } from "../../convex/_generated/api";
 import { getEnv } from "../env";
 import type { StoredMessage } from "../mail/types";
 
