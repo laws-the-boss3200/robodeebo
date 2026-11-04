@@ -39,7 +39,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           {googleError}
         </p>
       )}
-      <div className="mt-6 rounded-2xl border border-edge bg-panel p-6">
+      <div className="mt-6 rounded-xl border border-gold/30 bg-panel matte-panel p-6">
         <AuthForm mode="login" googleReady={googleReady} />
       </div>
     </main>

@@ -6,15 +6,15 @@ import Probe from "./Probe";
 
 const POSTURE = {
   secure: { label: "SECURE", tone: "text-safe border-safe/40 bg-safe/10", dot: "bg-safe" },
-  elevated: { label: "ELEVATED", tone: "text-warn border-warn/40 bg-warn/10", dot: "bg-warn" },
-  under_attack: { label: "UNDER ATTACK", tone: "text-danger border-danger/40 bg-danger/10", dot: "bg-danger" },
-  unverified: { label: "UNVERIFIED", tone: "text-dim border-edge bg-panel", dot: "bg-dim" },
+  elevated: { label: "ELEVATED", tone: "text-goldHi border-gold/40 bg-plum", dot: "bg-warn" },
+  under_attack: { label: "UNDER ATTACK", tone: "text-danger border-danger/40 bg-wine", dot: "bg-danger" },
+  unverified: { label: "UNVERIFIED", tone: "text-dim border-gold/25 bg-panel", dot: "bg-dim" },
 } as const;
 
 const VERDICT = {
   allow: "text-safe bg-safe/10 border-safe/30",
-  flag: "text-warn bg-warn/10 border-warn/30",
-  block: "text-danger bg-danger/10 border-danger/30",
+  flag: "text-goldHi bg-plum border-warn/30",
+  block: "text-danger bg-wine border-danger/40",
 } as const;
 
 function ago(ts: number, now: number) {
@@ -26,7 +26,7 @@ function ago(ts: number, now: number) {
 
 function Tile({ label, value, tone = "text-ink" }: { label: string; value: number | string; tone?: string }) {
   return (
-    <div className="rounded-xl border border-edge bg-panel p-4">
+    <div className="rounded-xl border border-gold/30 bg-panel matte-panel p-4">
       <div className="text-xs font-medium uppercase tracking-wider text-dim">{label}</div>
       <div className={`tabular mt-1 text-3xl font-bold ${tone}`}>{value}</div>
     </div>
@@ -45,12 +45,12 @@ function MeshStatus() {
     return () => { alive = false; clearInterval(id); };
   }, []);
   return (
-    <section className="rounded-xl border border-edge bg-panel p-5">
+    <section className="rounded-xl border border-gold/30 bg-panel matte-panel p-5">
       <h2 className="text-sm font-semibold uppercase tracking-wider text-dim">Mesh surfaces</h2>
       <ul className="mt-3 space-y-2">
         {sites === null && <li className="text-sm text-dim">Checking…</li>}
         {sites?.map((s) => (
-          <li key={s.key} className="flex items-center justify-between gap-3 rounded-lg border border-edge/70 px-3 py-2">
+          <li key={s.key} className="flex items-center justify-between gap-3 rounded-lg border border-gold/20 px-3 py-2">
             <div className="min-w-0">
               <div className="truncate text-sm font-medium">{s.name}</div>
               <div className="truncate font-mono text-xs text-dim">{s.url.replace(/^https:\/\//, "")}</div>
@@ -75,23 +75,23 @@ export default function StateView({ state, transport, error, embedded = false }:
   return (
     <div className={embedded ? "" : "min-h-dvh"}>
       {!embedded && (
-      <header className="sticky top-0 z-30 border-b border-edge/80 bg-night/90 backdrop-blur">
+      <header className="sticky top-0 z-30 border-b border-gold/30 bg-night/95">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6">
           <a href="/" className="flex items-center gap-2 whitespace-nowrap font-display tracking-wide text-gold">
-            <span className="inline-block h-3 w-3 rounded-full bg-signal shadow-[0_0_16px_rgba(255,122,26,0.85)]" />
+            <span className="inline-block h-2.5 w-2.5 rounded-[2px] bg-wineHi ring-1 ring-gold/70" />
             ROBO DEEBO
           </a>
           <nav className="flex items-center gap-3 whitespace-nowrap text-xs text-dim sm:gap-5 sm:text-sm">
             <a href="/" className="hover:text-ink">Front door</a>
             <a href="/ecosystem" className="hover:text-ink">Ecosystem</a>
-            <a href="/dashboard" className="text-signal">Dashboard</a>
+            <a href="/dashboard" className="text-goldHi">Dashboard</a>
           </nav>
         </div>
       </header>
       )}
 
       <main className={embedded ? "space-y-6" : "mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6"}>
-        <section className={`flex flex-col gap-4 rounded-2xl border p-6 sm:flex-row sm:items-center sm:justify-between ${p.tone}`} aria-live="polite">
+        <section className={`flex flex-col gap-4 rounded-xl border p-6 sm:flex-row sm:items-center sm:justify-between ${p.tone}`} aria-live="polite">
           <div>
             <div className="text-xs font-semibold uppercase tracking-[0.2em] opacity-80">Verified security state</div>
             <div className="mt-1 flex items-center gap-3 text-3xl font-extrabold sm:text-4xl">
@@ -111,14 +111,14 @@ export default function StateView({ state, transport, error, embedded = false }:
         <section className="grid grid-cols-2 gap-3 md:grid-cols-5">
           <Tile label="Inspected · 1h" value={state?.totals.inspected ?? 0} />
           <Tile label="Allowed" value={state?.totals.allowed ?? 0} tone="text-safe" />
-          <Tile label="Flagged" value={state?.totals.flagged ?? 0} tone="text-warn" />
+          <Tile label="Flagged" value={state?.totals.flagged ?? 0} tone="text-goldHi" />
           <Tile label="Blocked" value={state?.totals.blocked ?? 0} tone="text-danger" />
           <Tile label="Hostile clients · 5m" value={state?.hostileClients ?? 0} tone={state?.hostileClients ? "text-danger" : "text-ink"} />
         </section>
 
         <div className="grid items-start gap-6 lg:grid-cols-3">
           <div className="min-w-0 space-y-6 lg:col-span-2">
-            <section className="rounded-xl border border-edge bg-panel p-5 ">
+            <section className="rounded-xl border border-gold/30 bg-panel matte-panel p-5 ">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-sm font-semibold uppercase tracking-wider text-dim">Traffic · last 30 min</h2>
               <div className="flex gap-3 text-xs text-dim">
@@ -148,12 +148,12 @@ export default function StateView({ state, transport, error, embedded = false }:
               <div className="mt-2 flex flex-wrap gap-2">
                 {(state?.topCategories.length ?? 0) === 0 && <span className="text-sm text-dim">None detected</span>}
                 {state?.topCategories.map((c) => (
-                  <span key={c.category} className="rounded-md border border-signal/30 bg-signal/10 px-2 py-0.5 font-mono text-xs text-signal">{c.category} · {c.count}</span>
+                  <span key={c.category} className="rounded-md border border-gold/40 bg-wine/40 px-2 py-0.5 font-mono text-xs text-goldHi">{c.category} · {c.count}</span>
                 ))}
               </div>
             </div>
           </section>
-            <section className="overflow-hidden rounded-xl border border-edge bg-panel">
+            <section className="overflow-hidden rounded-xl border border-gold/30 bg-panel matte-panel">
             <h2 className="px-5 pt-5 text-sm font-semibold uppercase tracking-wider text-dim">Recent inspections</h2>
             <div className="mt-3 max-h-[560px] overflow-auto">
               <table className="w-full text-left text-sm">
@@ -163,7 +163,7 @@ export default function StateView({ state, transport, error, embedded = false }:
                 <tbody>
                   {(state?.recent.length ?? 0) === 0 && <tr><td colSpan={4} className="px-5 py-6 text-center text-dim">No traffic inspected in the last hour. Send a payload with the probe.</td></tr>}
                   {state?.recent.map((r) => (
-                    <tr key={r.id} className="border-t border-edge/60 align-top">
+                    <tr key={r.id} className="border-t border-gold/20 align-top">
                       <td className="px-3 py-2 sm:px-5"><span className={`whitespace-nowrap rounded-md border px-2 py-0.5 font-mono text-xs ${VERDICT[r.verdict]}`}>{r.verdict.toUpperCase()} {r.score}</span></td>
                       <td className="max-w-[160px] px-2 py-2 sm:max-w-[260px]"><div className="truncate font-mono text-xs">{r.method} {r.path}</div><div className="text-xs text-dim">{r.source} · client {r.clientKey.slice(0, 8)}</div></td>
                       <td className="hidden px-2 py-2 sm:table-cell"><div className="flex flex-wrap gap-1">{r.findings.slice(0, 4).map((f) => <span key={f.ruleId + f.location} title={`${f.description} @ ${f.location}`} className="rounded bg-night px-1.5 py-0.5 font-mono text-[11px] text-dim">{f.ruleId}</span>)}{r.trafficSignals.map((s) => <span key={s} className="rounded bg-danger/10 px-1.5 py-0.5 font-mono text-[11px] text-danger">{s}</span>)}</div></td>
@@ -176,7 +176,7 @@ export default function StateView({ state, transport, error, embedded = false }:
           </section>
           </div>
           <div className="min-w-0 space-y-6">
-            <section className="rounded-xl border border-edge bg-panel p-5">
+            <section className="rounded-xl border border-gold/30 bg-panel matte-panel p-5">
             <h2 className="text-sm font-semibold uppercase tracking-wider text-dim">Build security audit</h2>
             {state?.audit ? (
               <div className="mt-3 space-y-3">

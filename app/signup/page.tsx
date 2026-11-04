@@ -20,7 +20,7 @@ export default function SignupPage() {
       <a href="/" className="mb-8 text-sm font-extrabold tracking-wide">← ROBO DEEBO</a>
       <h1 className="text-2xl font-bold">Create an account</h1>
       <p className="mt-1 text-sm text-dim">Free for now. No invite code, no credit card.</p>
-      <div className="mt-6 rounded-2xl border border-edge bg-panel p-6">
+      <div className="mt-6 rounded-xl border border-gold/30 bg-panel matte-panel p-6">
         <AuthForm mode="signup" googleReady={googleReady} />
       </div>
     </main>

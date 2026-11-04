@@ -55,9 +55,9 @@ export default function AuthForm({ mode, googleReady = false }: { mode: "login" 
         <>
           <a
             href="/api/auth/google"
-            className="flex w-full items-center justify-center gap-2 rounded-lg border border-edge bg-night py-2.5 text-sm font-bold transition hover:border-signal"
+            className="flex w-full items-center justify-center gap-2 rounded-lg border border-gold/40 bg-panel matte-panel py-3 text-sm font-bold text-ink transition hover:border-gold"
           >
-            <span aria-hidden className="font-mono text-base text-signal">G</span>
+            <span aria-hidden className="font-mono text-base text-goldHi">G</span>
             Continue with Google
           </a>
           <div className="flex items-center gap-3 text-[0.65rem] font-semibold uppercase tracking-wider text-dim">
@@ -70,12 +70,12 @@ export default function AuthForm({ mode, googleReady = false }: { mode: "login" 
       {mode === "signup" && (
         <label className="block">
           <span className="text-xs font-semibold uppercase tracking-wider text-dim">Name</span>
-          <input value={name} onChange={(e) => setName(e.target.value)} required autoComplete="name" className="mt-1 w-full rounded-lg border border-edge bg-night px-3 py-2 text-sm outline-none focus:border-signal" />
+          <input value={name} onChange={(e) => setName(e.target.value)} required autoComplete="name" className="mt-1 w-full rounded-lg border border-gold/25 bg-night px-3 py-3 text-sm outline-none focus:border-gold" />
         </label>
       )}
       <label className="block">
         <span className="text-xs font-semibold uppercase tracking-wider text-dim">Email</span>
-        <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" className="mt-1 w-full rounded-lg border border-edge bg-night px-3 py-2 text-sm outline-none focus:border-signal" />
+        <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" className="mt-1 w-full rounded-lg border border-gold/25 bg-night px-3 py-3 text-sm outline-none focus:border-gold" />
       </label>
       <label className="block">
         <span className="text-xs font-semibold uppercase tracking-wider text-dim">Password</span>
@@ -86,19 +86,19 @@ export default function AuthForm({ mode, googleReady = false }: { mode: "login" 
           required
           minLength={mode === "signup" ? 10 : 1}
           autoComplete={mode === "signup" ? "new-password" : "current-password"}
-          className="mt-1 w-full rounded-lg border border-edge bg-night px-3 py-2 text-sm outline-none focus:border-signal"
+          className="mt-1 w-full rounded-lg border border-gold/25 bg-night px-3 py-3 text-sm outline-none focus:border-gold"
         />
         {mode === "signup" && <span className="mt-1 block text-xs text-dim">10 characters minimum. Stored as a PBKDF2 hash, never in plain text.</span>}
       </label>
       {error && <p role="alert" className="rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger">{error}</p>}
-      <button type="submit" disabled={busy} className="w-full rounded-lg bg-signal py-2.5 text-sm font-bold text-night transition hover:brightness-110 disabled:opacity-60">
+      <button type="submit" disabled={busy} className="w-full rounded-lg border border-gold/40 bg-wine py-3 text-sm font-bold text-ink transition hover:bg-wineHi disabled:opacity-60">
         {busy ? "Working…" : mode === "signup" ? "Create account" : "Sign in"}
       </button>
       <p className="text-center text-sm text-dim">
         {mode === "signup" ? (
-          <>Already have an account? <a className="text-signal underline" href="/login">Sign in</a></>
+          <>Already have an account? <a className="text-goldHi underline" href="/login">Sign in</a></>
         ) : (
-          <>New here? <a className="text-signal underline" href="/signup">Create an account</a></>
+          <>New here? <a className="text-goldHi underline" href="/signup">Create an account</a></>
         )}
       </p>
     </form>

@@ -34,21 +34,21 @@ export default function Probe() {
     }
   };
 
-  const tone = result?.verdict === "block" ? "text-danger" : result?.verdict === "flag" ? "text-warn" : "text-safe";
+  const tone = result?.verdict === "block" ? "text-danger" : result?.verdict === "flag" ? "text-goldHi" : "text-safe";
 
   return (
-    <section className="rounded-xl border border-edge bg-panel p-5">
+    <section className="rounded-xl border border-gold/30 bg-panel matte-panel p-5">
       <h2 className="text-sm font-semibold uppercase tracking-wider text-dim">Payload probe</h2>
       <div className="mt-3 flex flex-wrap gap-1.5">
         {Object.keys(PRESETS).map((k) => (
-          <button key={k} onClick={() => pick(k)} className={`rounded-md border px-2 py-1 text-xs ${k === preset ? "border-signal text-signal" : "border-edge text-dim hover:text-ink"}`}>{k}</button>
+          <button key={k} onClick={() => pick(k)} className={`rounded-md border px-3 py-2 text-xs ${k === preset ? "border-gold text-goldHi" : "border-gold/25 text-dim hover:text-ink"}`}>{k}</button>
         ))}
       </div>
       <label htmlFor="probe-body" className="sr-only">Payload JSON</label>
-      <textarea id="probe-body" value={text} onChange={(e) => setText(e.target.value)} rows={5} spellCheck={false} className="mt-3 w-full resize-y rounded-lg border border-edge bg-night p-3 font-mono text-xs text-ink outline-none focus:border-signal" />
-      <button onClick={send} disabled={busy} className="mt-2 w-full rounded-lg bg-signal py-2 text-sm font-semibold text-night transition hover:brightness-110 disabled:opacity-60">{busy ? "Inspecting…" : "Inspect payload"}</button>
+      <textarea id="probe-body" value={text} onChange={(e) => setText(e.target.value)} rows={5} spellCheck={false} className="mt-3 w-full resize-y rounded-lg border border-gold/30 bg-night p-3 font-mono text-xs text-ink outline-none focus:border-gold" />
+      <button onClick={send} disabled={busy} className="mt-2 w-full rounded-lg border border-gold/40 bg-wine py-3 text-sm font-semibold text-ink transition hover:bg-wineHi disabled:opacity-60">{busy ? "Inspecting…" : "Inspect payload"}</button>
       {result && (
-        <div className="mt-3 rounded-lg border border-edge bg-night p-3 text-sm">
+        <div className="mt-3 rounded-lg border border-gold/25 bg-night p-3 text-sm">
           {result.error ? <div className="text-danger">{result.error}</div> : <>
             <div className={`font-mono font-bold ${tone}`}>{result.verdict?.toUpperCase()} · score {result.score}</div>
             <ul className="mt-1 space-y-0.5 text-xs text-dim">{result.findings?.slice(0, 5).map((f) => <li key={f.ruleId + f.location}><span className="font-mono text-ink">{f.ruleId}</span> {f.description} <span className="font-mono">@ {f.location}</span></li>)}</ul>

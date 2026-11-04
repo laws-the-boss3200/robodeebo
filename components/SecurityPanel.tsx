@@ -29,8 +29,8 @@ interface ScanResult {
 
 const CHIP: Record<Verdict, string> = {
   safe: "border-safe/40 bg-safe/10 text-safe",
-  flagged: "border-danger/60 bg-danger/15 text-danger shadow-[0_0_16px_rgba(255,77,79,0.2)]",
-  unchecked: "border-warn/40 bg-warn/10 text-warn",
+  flagged: "border-gold/60 bg-wine text-goldHi",
+  unchecked: "border-gold/40 bg-plum text-goldHi",
 };
 
 const LABEL: Record<Verdict, string> = {
@@ -130,7 +130,7 @@ export default function SecurityPanel({ className = "" }: { className?: string }
 
   return (
     <div className={`grid gap-4 lg:grid-cols-2 ${className}`}>
-      <section className="rounded-xl border border-edge bg-panel p-4" aria-label="Breach monitoring">
+      <section className="rounded-xl border border-gold/30 bg-panel matte-panel p-4" aria-label="Breach monitoring">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-sm font-semibold uppercase tracking-wider text-dim">Breach monitoring</h2>
           <Chip verdict={report?.verdict ?? "unchecked"} />
@@ -142,7 +142,7 @@ export default function SecurityPanel({ className = "" }: { className?: string }
               {report.email} · checked {new Date(report.checkedAt).toISOString().replace("T", " ").slice(0, 16)} UTC
             </p>
             {report.breaches.length > 0 && (
-              <ul className="mt-3 divide-y divide-edge/60 rounded-lg border border-edge/60">
+              <ul className="mt-3 divide-y divide-gold/15 rounded-lg border border-gold/20">
                 {report.breaches.map((b) => (
                   <li key={`${b.name}-${b.date}`} className="flex items-baseline justify-between gap-3 px-3 py-2 text-sm">
                     <span className="min-w-0 truncate">{b.name}</span>
@@ -155,12 +155,12 @@ export default function SecurityPanel({ className = "" }: { className?: string }
         ) : (
           <p className="mt-2 text-sm text-dim">No breach check has run for this account yet.</p>
         )}
-        <button onClick={checkBreaches} disabled={busy !== null} className="mt-3 rounded-lg border border-edge px-3 py-1.5 text-xs font-semibold disabled:opacity-50">
+        <button onClick={checkBreaches} disabled={busy !== null} className="mt-3 rounded-lg border border-gold/25 px-3 py-2 text-xs font-semibold disabled:opacity-50">
           {busy === "breach" ? "Checking…" : "Check now"}
         </button>
       </section>
 
-      <section className="rounded-xl border border-edge bg-panel p-4" aria-label="Scam message check">
+      <section className="rounded-xl border border-gold/30 bg-panel matte-panel p-4" aria-label="Scam message check">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-sm font-semibold uppercase tracking-wider text-dim">Scam message check</h2>
           {scam && <Chip verdict={scam.verdict} />}
@@ -174,11 +174,11 @@ export default function SecurityPanel({ className = "" }: { className?: string }
           onChange={(e) => setText(e.target.value)}
           rows={5}
           maxLength={5000}
-          className="mt-1 w-full rounded-lg border border-edge bg-night p-2 text-sm outline-none focus:border-signal"
+          className="mt-1 w-full rounded-lg border border-gold/25 bg-night p-2 text-sm outline-none focus:border-gold"
           placeholder="Paste the suspicious message…"
         />
         <div className="mt-2 flex items-center gap-2">
-          <button onClick={checkMessage} disabled={busy !== null || text.trim().length < 3} className="rounded-lg bg-signal px-3 py-1.5 text-xs font-bold text-night disabled:opacity-50">
+          <button onClick={checkMessage} disabled={busy !== null || text.trim().length < 3} className="rounded-lg bg-wine px-3 py-2 text-xs font-bold text-ink disabled:opacity-50">
             {busy === "scam" ? "Checking…" : "Check message"}
           </button>
           <span className="text-[11px] text-dim">{text.length}/5000</span>
@@ -189,7 +189,7 @@ export default function SecurityPanel({ className = "" }: { className?: string }
             {scam.signals.length > 0 && (
               <div className="mt-2 flex flex-wrap gap-1">
                 {scam.signals.map((s) => (
-                  <span key={s.id} className="rounded border border-edge px-1.5 py-0.5 text-[10px] text-dim">{s.label}</span>
+                  <span key={s.id} className="rounded border border-gold/25 px-1.5 py-0.5 text-[10px] text-dim">{s.label}</span>
                 ))}
               </div>
             )}
@@ -197,7 +197,7 @@ export default function SecurityPanel({ className = "" }: { className?: string }
         )}
       </section>
 
-      <section className="rounded-xl border border-edge bg-panel p-4 lg:col-span-2" aria-label="Attachment scanning">
+      <section className="rounded-xl border border-gold/30 bg-panel matte-panel p-4 lg:col-span-2" aria-label="Attachment scanning">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-sm font-semibold uppercase tracking-wider text-dim">Attachment scan</h2>
           {scan && <Chip verdict={scan.verdict} />}
@@ -205,7 +205,7 @@ export default function SecurityPanel({ className = "" }: { className?: string }
         <p className="mt-1 text-xs text-dim">
           Checked by name and type, hashed, and looked up in a malware database. The file is never run.
         </p>
-        <label className="mt-2 inline-block cursor-pointer rounded-lg border border-edge px-3 py-1.5 text-xs font-semibold">
+        <label className="mt-2 inline-block cursor-pointer rounded-lg border border-gold/25 px-3 py-2 text-xs font-semibold">
           Choose a file
           <input
             type="file"
@@ -225,7 +225,7 @@ export default function SecurityPanel({ className = "" }: { className?: string }
             <ul className="mt-2 space-y-1 text-xs">
               {scan.checks.map((c) => (
                 <li key={c.id} className="flex flex-wrap items-baseline gap-2">
-                  <span className={`font-mono text-[10px] ${c.state === "fail" ? "text-danger" : c.state === "skipped" ? "text-warn" : "text-safe"}`}>{c.state}</span>
+                  <span className={`font-mono text-[10px] ${c.state === "fail" ? "text-danger" : c.state === "skipped" ? "text-goldHi" : "text-safe"}`}>{c.state}</span>
                   <span className="font-medium">{c.label}</span>
                   <span className="min-w-0 flex-1 text-dim">{c.detail}</span>
                 </li>

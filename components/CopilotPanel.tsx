@@ -151,7 +151,7 @@ export default function CopilotPanel({ className = "" }: { className?: string })
   };
 
   return (
-    <section className={`min-w-0 rounded-xl border border-edge bg-panel ${className}`} aria-label="Copilot terminal">
+    <section className={`min-w-0 rounded-xl border border-gold/30 bg-panel matte-panel ${className}`} aria-label="Copilot terminal">
       <div className="flex items-center justify-between gap-2 px-4 pt-4">
         <h2 className="text-sm font-semibold uppercase tracking-wider text-dim">Copilot terminal</h2>
         <label className="flex items-center gap-1 text-[11px] text-dim">
@@ -162,25 +162,25 @@ export default function CopilotPanel({ className = "" }: { className?: string })
       <div className="mt-2 h-[42vh] overflow-auto px-4 font-mono text-xs">
         {lines.map((line, i) => (
           <div key={i} className="whitespace-pre-wrap py-1">
-            <span className={line.role === "user" ? "text-signal" : "text-safe"}>{line.role === "user" ? "› " : "deebo › "}</span>
+            <span className={line.role === "user" ? "text-goldHi" : "text-safe"}>{line.role === "user" ? "› " : "deebo › "}</span>
             <span className="text-ink/90">{line.text}</span>
           </div>
         ))}
         {busy && <p className="py-1 text-dim">working…</p>}
         {listening && (
-          <p className="flex items-center gap-2 py-1 text-signal" role="status">
-            <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-signal" /> listening — speak your request
+          <p className="flex items-center gap-2 py-1 text-goldHi" role="status">
+            <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-wine" /> listening — speak your request
           </p>
         )}
       </div>
 
       {transcript !== null && (
-        <div className="mx-3 mb-2 rounded-lg border border-signal/40 bg-signal/10 p-2">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-signal">Transcript · review before acting</p>
+        <div className="mx-3 mb-2 rounded-lg border border-gold/40 bg-wine/40 p-2">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-goldHi">Transcript · review before acting</p>
           <p className="mt-1 text-sm">{transcript || "(nothing heard)"}</p>
           <div className="mt-2 flex gap-2">
-            <button onClick={() => send(transcript)} disabled={!transcript.trim() || busy} className="rounded bg-signal px-2.5 py-1 text-xs font-bold text-night disabled:opacity-50">Send</button>
-            <button onClick={() => setTranscript(null)} className="rounded border border-edge px-2.5 py-1 text-xs text-dim">Cancel</button>
+            <button onClick={() => send(transcript)} disabled={!transcript.trim() || busy} className="rounded bg-wine px-3 py-2 text-xs font-bold text-ink disabled:opacity-50">Send</button>
+            <button onClick={() => setTranscript(null)} className="rounded border border-gold/25 px-3 py-2 text-xs text-dim">Cancel</button>
           </div>
         </div>
       )}
@@ -188,16 +188,16 @@ export default function CopilotPanel({ className = "" }: { className?: string })
       {state && state.approvals.length > 0 && (
         <div className="mx-3 mb-2 space-y-2">
           {state.approvals.map((a) => (
-            <div key={a.id} className="rounded-lg border border-warn/40 bg-warn/10 p-2">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-warn">Approval needed · {a.tool}</p>
+            <div key={a.id} className="rounded-lg border border-gold/40 bg-plum p-2">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-goldHi">Approval needed · {a.tool}</p>
               <p className="mt-1 text-sm font-semibold">{a.preview.action}</p>
               <p className="text-xs text-dim">Will touch: {a.preview.willTouch}</p>
               <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[11px] text-dim">
                 {a.preview.details.slice(0, 6).map((d) => <li key={d}>{d}</li>)}
               </ul>
               <div className="mt-2 flex gap-2">
-                <button onClick={() => post({ op: "decide", approvalId: a.id, decision: "approve" })} disabled={busy} className="rounded bg-warn px-2.5 py-1 text-xs font-bold text-night">Approve</button>
-                <button onClick={() => post({ op: "decide", approvalId: a.id, decision: "deny" })} disabled={busy} className="rounded border border-edge px-2.5 py-1 text-xs text-dim">Deny</button>
+                <button onClick={() => post({ op: "decide", approvalId: a.id, decision: "approve" })} disabled={busy} className="rounded border border-gold/50 bg-plum px-3 py-2 text-xs font-bold text-ink">Approve</button>
+                <button onClick={() => post({ op: "decide", approvalId: a.id, decision: "deny" })} disabled={busy} className="rounded border border-gold/25 px-3 py-2 text-xs text-dim">Deny</button>
               </div>
             </div>
           ))}
@@ -209,9 +209,9 @@ export default function CopilotPanel({ className = "" }: { className?: string })
           e.preventDefault();
           send(command);
         }}
-        className="flex items-center gap-2 border-t border-edge/60 p-3"
+        className="flex items-center gap-2 border-t border-gold/20 p-3"
       >
-        <button type="button" onClick={listen} aria-pressed={listening} aria-label="Speak a request" className={`rounded-lg border px-2.5 py-2 text-sm ${listening ? "border-signal text-signal" : "border-edge text-dim"}`}>
+        <button type="button" onClick={listen} aria-pressed={listening} aria-label="Speak a request" className={`rounded-lg border px-2.5 py-2 text-sm ${listening ? "border-gold text-goldHi" : "border-gold/25 text-dim"}`}>
           {listening ? "■" : "🎙"}
         </button>
         <label htmlFor="copilot-input" className="sr-only">Copilot request</label>
@@ -221,13 +221,13 @@ export default function CopilotPanel({ className = "" }: { className?: string })
           onChange={(e) => setCommand(e.target.value)}
           placeholder="help"
           spellCheck={false}
-          className="min-w-0 flex-1 rounded-lg border border-edge bg-night px-3 py-2 font-mono text-xs outline-none focus:border-signal"
+          className="min-w-0 flex-1 rounded-lg border border-gold/25 bg-night px-3 py-2 font-mono text-xs outline-none focus:border-gold"
         />
-        <button type="submit" disabled={busy || !command.trim()} className="rounded-lg bg-signal px-3 py-2 text-xs font-bold text-night disabled:opacity-50">Run</button>
+        <button type="submit" disabled={busy || !command.trim()} className="rounded-lg bg-wine px-3 py-2 text-xs font-bold text-ink disabled:opacity-50">Run</button>
       </form>
 
       <div className="flex flex-wrap items-center gap-2 px-3 pb-3 text-[11px] text-dim">
-        <label className="cursor-pointer rounded border border-edge px-2 py-1">
+        <label className="cursor-pointer rounded border border-gold/25 px-2 py-1">
           Upload file to test
           <input
             type="file"
