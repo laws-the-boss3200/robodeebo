@@ -227,7 +227,7 @@ export default function CopilotPanel({ className = "" }: { className?: string })
       </form>
 
       <div className="flex flex-wrap items-center gap-2 px-3 pb-3 text-[11px] text-dim">
-        <label className="cursor-pointer rounded border border-gold/25 px-2 py-1">
+        <label className="tap cursor-pointer rounded border border-gold/25 px-2 py-1">
           Upload file to test
           <input
             type="file"
