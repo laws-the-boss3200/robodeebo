@@ -119,20 +119,24 @@ async function writeOp(ctx: MutationCtx, name: string, a: Args) {
     case "device.upsert": {
       const userId = str(a.userId, "userId");
       const deviceId = str(a.deviceId, "deviceId", 100);
+      // Callers send the timestamps they already computed (firstSeenAt /
+      // lastSeenAt); `at` is accepted as the shorthand. Reading only `at` here
+      // made every signup fail with "at must be a number".
+      const at = num(a.at ?? a.lastSeenAt ?? a.firstSeenAt, "at");
       const existing = await ctx.db
         .query("devices")
         .withIndex("by_user", (q) => q.eq("userId", userId))
         .filter((q) => q.eq(q.field("deviceId"), deviceId))
         .unique();
-      if (existing) await ctx.db.patch(existing._id, { lastSeenAt: num(a.at, "at"), label: str(a.label ?? "Browser", "label", 100) });
+      if (existing) await ctx.db.patch(existing._id, { lastSeenAt: at, label: str(a.label ?? "Browser", "label", 100) });
       else
         await ctx.db.insert("devices", {
           userId,
           deviceId,
           label: str(a.label ?? "Browser", "label", 100),
           fingerprint: str(a.fingerprint ?? "", "fingerprint", 64),
-          firstSeenAt: num(a.at, "at"),
-          lastSeenAt: num(a.at, "at"),
+          firstSeenAt: num(a.firstSeenAt ?? at, "firstSeenAt"),
+          lastSeenAt: at,
         });
       return true;
     }
