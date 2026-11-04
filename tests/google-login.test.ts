@@ -8,7 +8,7 @@ import { __resetMemoryForTests } from "@/lib/mesh";
 import { getStore } from "@/lib/workspace/store";
 
 const CLIENT_ID = "test-client.apps.googleusercontent.com";
-const REDIRECT = "https://robodeebo.online/api/mail/callback";
+const REDIRECT = "https://www.robodeebo.online/api/mail/callback";
 const UA = "Mozilla/5.0 (Macintosh) Chrome/131.0 Safari/537.36";
 
 function cookiesOf(res: Response): Record<string, string> {

@@ -18,8 +18,8 @@ export const envSchema = z
     CLIENT_KEY_SALT: z.string().min(8).default("robodeebo-dev-salt"), // [convex] hashes client IPs
 
     // Canonical domain
-    NEXT_PUBLIC_SITE_HOST: z.string().regex(/^[a-z0-9.-]+$/i).default("robodeebo.online"),
-    CANONICAL_REDIRECT: z.enum(["on", "off"]).default("off"), // on = redirect robodeebo.vercel.app -> robodeebo.online in production
+    NEXT_PUBLIC_SITE_HOST: z.string().regex(/^[a-z0-9.-]+$/i).default("www.robodeebo.online"),
+    CANONICAL_REDIRECT: z.enum(["on", "off"]).default("off"), // on = redirect robodeebo.vercel.app -> www.robodeebo.online in production
 
     // Mail connection and link reputation
     GOOGLE_CLIENT_ID: optionalStr,

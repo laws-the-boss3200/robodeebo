@@ -73,15 +73,15 @@ describe("navigation and links", () => {
 
 describe("search visibility", () => {
   it("serves robots.txt and a sitemap", () => {
-    expect(read("public/robots.txt")).toContain("Sitemap: https://robodeebo.online/sitemap.xml");
+    expect(read("public/robots.txt")).toContain("Sitemap: https://www.robodeebo.online/sitemap.xml");
     const sitemap = read("public/sitemap.xml");
-    expect(sitemap).toContain("<loc>https://robodeebo.online/</loc>");
+    expect(sitemap).toContain("<loc>https://www.robodeebo.online/</loc>");
     expect(sitemap).toContain("/threat-engine");
   });
 
   it("has canonical and Open Graph tags on every public page", () => {
     for (const page of [LANDING, PRIVACY, ENGINE, ECOSYSTEM]) {
-      expect(page).toContain('rel="canonical" href="https://robodeebo.online');
+      expect(page).toContain('rel="canonical" href="https://www.robodeebo.online');
       expect(page).toContain('property="og:url"');
       expect(page).toContain('property="og:title"');
     }

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { buildAuthUrl, createPkce, emailFromIdToken, extractLinks, gmailConfig, parseGmailMessage } from "@/lib/mail/gmail";
 
-const CONFIG = { clientId: "client-123.apps.googleusercontent.com", clientSecret: "secret", redirectUri: "https://robodeebo.online/api/mail/callback" };
+const CONFIG = { clientId: "client-123.apps.googleusercontent.com", clientSecret: "secret", redirectUri: "https://www.robodeebo.online/api/mail/callback" };
 
 describe("configuration", () => {
   it("requires every part of the OAuth client", () => {

@@ -6,4 +6,4 @@ Allow: /
 Disallow: /dashboard
 Disallow: /api/
 
-Sitemap: https://robodeebo.online/sitemap.xml
+Sitemap: https://www.robodeebo.online/sitemap.xml
