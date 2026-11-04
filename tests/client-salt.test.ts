@@ -1,9 +1,32 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { clientKey, DEV_CLIENT_KEY_SALT, resolveClientSalt } from "@/lib/security/traffic";
 import { envSchema, productionIssues, productionWarnings } from "@/lib/env";
 
 const MESH_A = "mesh-secret-for-deployment-a-aaaaaaaa";
 const MESH_B = "mesh-secret-for-deployment-b-bbbbbbbb";
+
+// resolveClientSalt falls back to process.env when no secret argument is given,
+// and a real deployment (including the Vercel build) sets MESH_SHARED_SECRET.
+// Each test therefore starts from a known-empty salt environment, and the real
+// values are restored afterwards so nothing else in the run sees them changed.
+const SALT_ENV = ["MESH_SHARED_SECRET", "CLIENT_KEY_SALT"] as const;
+let savedEnv: Record<string, string | undefined> = {};
+
+beforeEach(() => {
+  savedEnv = {};
+  for (const key of SALT_ENV) {
+    savedEnv[key] = process.env[key];
+    delete process.env[key];
+  }
+});
+
+afterEach(() => {
+  for (const key of SALT_ENV) {
+    const value = savedEnv[key];
+    if (value === undefined) delete process.env[key];
+    else process.env[key] = value;
+  }
+});
 
 describe("client key salt resolution", () => {
   it("uses an explicit salt verbatim", async () => {
@@ -23,6 +46,9 @@ describe("client key salt resolution", () => {
   });
 
   it("falls back to the development salt only when no secret exists at all", async () => {
+    // Cleared by beforeEach: a MESH_SHARED_SECRET inherited from the build
+    // environment must not leak into this case.
+    expect(process.env.MESH_SHARED_SECRET).toBeUndefined();
     expect(await resolveClientSalt(undefined, undefined)).toBe(DEV_CLIENT_KEY_SALT);
     expect(await resolveClientSalt(undefined, "")).toBe(DEV_CLIENT_KEY_SALT);
   });
