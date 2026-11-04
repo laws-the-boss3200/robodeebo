@@ -55,7 +55,7 @@ export default function AuthForm({ mode, googleReady = false }: { mode: "login" 
         <>
           <a
             href="/api/auth/google"
-            className="flex w-full items-center justify-center gap-2 rounded-lg border border-gold/40 bg-panel matte-panel py-3 text-sm font-bold text-ink transition hover:border-gold"
+            className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-gold/40 bg-panel matte-panel py-3 text-sm font-bold text-ink transition hover:border-gold"
           >
             <span aria-hidden className="font-mono text-base text-goldHi">G</span>
             Continue with Google

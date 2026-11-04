@@ -31,7 +31,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const googleError = googleErrorCode ? GOOGLE_ERRORS[googleErrorCode] ?? GOOGLE_ERRORS.failed! : null;
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center px-5 py-12">
-      <a href="/" className="mb-8 text-sm font-extrabold tracking-wide">← ROBO DEEBO</a>
+      <a href="/" className="mb-8 inline-flex min-h-11 items-center text-sm font-extrabold tracking-wide">← ROBO DEEBO</a>
       <h1 className="text-2xl font-bold">Sign in</h1>
       <p className="mt-1 text-sm text-dim">Your inbox, watched.</p>
       {googleError && (

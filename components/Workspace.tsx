@@ -250,13 +250,13 @@ export default function Workspace({ convexUrl }: { convexUrl: string | null }) {
     <div className="min-h-dvh">
       <header className="sticky top-0 z-30 border-b border-gold/30 bg-night/95">
         <div className="relative mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
-          <a href="/" className="flex items-center gap-2 whitespace-nowrap font-display tracking-wide text-gold">
+          <a href="/" className="flex min-h-11 items-center gap-2 whitespace-nowrap font-display tracking-wide text-gold">
             <span className="inline-block h-2.5 w-2.5 rounded-[2px] bg-wineHi ring-1 ring-gold/70" />
             ROBO DEEBO
           </a>
           <nav className="flex items-center gap-2 text-xs sm:gap-4 sm:text-sm">
-            <a href="/" className="text-dim hover:text-ink">Front door</a>
-            <a href="/ecosystem" className="hidden text-dim hover:text-ink sm:inline">Ecosystem</a>
+            <a href="/" className="inline-flex min-h-11 items-center px-1 text-dim hover:text-ink">Front door</a>
+            <a href="/ecosystem" className="hidden min-h-11 items-center px-1 text-dim hover:text-ink sm:inline-flex">Ecosystem</a>
             {state && <button onClick={signOut} className="rounded-md border border-gold/25 px-3 py-2 text-dim hover:text-ink">Sign out</button>}
           </nav>
         </div>
@@ -272,7 +272,7 @@ export default function Workspace({ convexUrl }: { convexUrl: string | null }) {
                   role="tab"
                   aria-selected={tab === t}
                   onClick={() => setTab(t)}
-                  className={`rounded-lg px-3 py-2 text-xs font-semibold capitalize transition sm:text-sm ${tab === t ? "bg-wine text-ink " : "text-dim hover:text-ink"}`}
+                  className={`inline-flex min-h-11 items-center rounded-lg px-3 py-2 text-xs font-semibold capitalize transition sm:text-sm ${tab === t ? "bg-wine text-ink " : "text-dim hover:text-ink"}`}
                 >
                   {t === "firewall" ? "Firewall monitor" : t === "activity" ? "Activity log" : t === "checks" ? "Security checks" : "Inbox"}
                 </button>
@@ -328,8 +328,8 @@ export default function Workspace({ convexUrl }: { convexUrl: string | null }) {
                 <p className="mt-1 text-sm text-dim">Sign in to open the console. The firewall monitor stays public.</p>
                 {error && <p className="mt-3 text-sm text-danger">{error}</p>}
                 <div className="mt-4 flex gap-2">
-                  <a href="/signup" className="rounded-lg bg-wine px-4 py-2 text-sm font-bold text-ink">Create account</a>
-                  <a href="/login" className="rounded-lg border border-gold/25 px-4 py-2 text-sm font-semibold">Sign in</a>
+                  <a href="/signup" className="inline-flex min-h-11 items-center rounded-lg bg-wine px-4 py-2 text-sm font-bold text-ink">Create account</a>
+                  <a href="/login" className="inline-flex min-h-11 items-center rounded-lg border border-gold/25 px-4 py-2 text-sm font-semibold">Sign in</a>
                 </div>
               </section>
             )}

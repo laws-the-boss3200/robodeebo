@@ -17,7 +17,7 @@ export default function SignupPage() {
   const googleReady = Boolean(gmailConfiguration());
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center px-5 py-12">
-      <a href="/" className="mb-8 text-sm font-extrabold tracking-wide">← ROBO DEEBO</a>
+      <a href="/" className="mb-8 inline-flex min-h-11 items-center text-sm font-extrabold tracking-wide">← ROBO DEEBO</a>
       <h1 className="text-2xl font-bold">Create an account</h1>
       <p className="mt-1 text-sm text-dim">Free for now. No invite code, no credit card.</p>
       <div className="mt-6 rounded-xl border border-gold/30 bg-panel matte-panel p-6">
