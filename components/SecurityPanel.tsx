@@ -155,7 +155,7 @@ export default function SecurityPanel({ className = "" }: { className?: string }
         ) : (
           <p className="mt-2 text-sm text-dim">No breach check has run for this account yet.</p>
         )}
-        <button onClick={checkBreaches} disabled={busy !== null} className="mt-3 rounded-lg border border-gold/25 px-3 py-2 text-xs font-semibold disabled:opacity-50">
+        <button onClick={checkBreaches} disabled={busy !== null} className="tap mt-3 rounded-lg border border-gold/25 px-3 py-2 text-xs font-semibold disabled:opacity-50">
           {busy === "breach" ? "Checking…" : "Check now"}
         </button>
       </section>
@@ -178,7 +178,7 @@ export default function SecurityPanel({ className = "" }: { className?: string }
           placeholder="Paste the suspicious message…"
         />
         <div className="mt-2 flex items-center gap-2">
-          <button onClick={checkMessage} disabled={busy !== null || text.trim().length < 3} className="rounded-lg bg-wine px-3 py-2 text-xs font-bold text-ink disabled:opacity-50">
+          <button onClick={checkMessage} disabled={busy !== null || text.trim().length < 3} className="tap rounded-lg bg-wine px-3 py-2 text-xs font-bold text-ink disabled:opacity-50">
             {busy === "scam" ? "Checking…" : "Check message"}
           </button>
           <span className="text-[11px] text-dim">{text.length}/5000</span>
@@ -205,7 +205,7 @@ export default function SecurityPanel({ className = "" }: { className?: string }
         <p className="mt-1 text-xs text-dim">
           Checked by name and type, hashed, and looked up in a malware database. The file is never run.
         </p>
-        <label className="mt-2 inline-block cursor-pointer rounded-lg border border-gold/25 px-3 py-2 text-xs font-semibold">
+        <label className="tap mt-2 inline-block cursor-pointer rounded-lg border border-gold/25 px-3 py-2 text-xs font-semibold">
           Choose a file
           <input
             type="file"

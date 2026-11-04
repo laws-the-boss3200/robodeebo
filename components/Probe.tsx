@@ -41,7 +41,7 @@ export default function Probe() {
       <h2 className="text-sm font-semibold uppercase tracking-wider text-dim">Payload probe</h2>
       <div className="mt-3 flex flex-wrap gap-1.5">
         {Object.keys(PRESETS).map((k) => (
-          <button key={k} onClick={() => pick(k)} className={`rounded-md border px-3 py-2 text-xs ${k === preset ? "border-gold text-goldHi" : "border-gold/25 text-dim hover:text-ink"}`}>{k}</button>
+          <button key={k} onClick={() => pick(k)} className={`tap rounded-md border px-3 py-2 text-xs ${k === preset ? "border-gold text-goldHi" : "border-gold/25 text-dim hover:text-ink"}`}>{k}</button>
         ))}
       </div>
       <label htmlFor="probe-body" className="sr-only">Payload JSON</label>

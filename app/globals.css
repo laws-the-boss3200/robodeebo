@@ -32,7 +32,15 @@ h1, h2, h3, h4 {
 
 .tabular { font-variant-numeric: tabular-nums; }
 
-/* Shared matte surface texture for layered panels and cards. */
+/* Comfortable hit area for every control on phones and tablets. */
+  .tap {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+  }
+
+  /* Shared matte surface texture for layered panels and cards. */
 @layer components {
   .matte-panel {
     background-image: var(--grain);

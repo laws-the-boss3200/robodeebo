@@ -128,7 +128,7 @@ function ReleaseControl({ id, onReleased }: { id: string; onReleased: () => void
     return (
       <button
         onClick={() => setOpen(true)}
-        className="mt-2 rounded-lg border border-gold/50 bg-wine px-3 py-2 text-xs font-bold text-goldHi"
+        className="tap mt-2 rounded-lg border border-gold/50 bg-wine px-3 py-2 text-xs font-bold text-goldHi"
       >
         Release
       </button>
@@ -153,13 +153,13 @@ function ReleaseControl({ id, onReleased }: { id: string; onReleased: () => void
         <button
           onClick={release}
           disabled={!ready || busy}
-          className="rounded-lg bg-wine px-3 py-2 text-xs font-bold text-ink disabled:cursor-not-allowed disabled:opacity-40"
+          className="tap rounded-lg bg-wine px-3 py-2 text-xs font-bold text-ink disabled:cursor-not-allowed disabled:opacity-40"
         >
           {busy ? "Releasing…" : "Confirm release"}
         </button>
         <button
           onClick={() => { setOpen(false); setPhrase(""); setError(null); }}
-          className="rounded-lg border border-gold/25 px-3 py-2 text-xs font-semibold text-dim"
+          className="tap rounded-lg border border-gold/25 px-3 py-2 text-xs font-semibold text-dim"
         >
           Cancel
         </button>
@@ -257,7 +257,7 @@ export default function Workspace({ convexUrl }: { convexUrl: string | null }) {
           <nav className="flex items-center gap-2 text-xs sm:gap-4 sm:text-sm">
             <a href="/" className="inline-flex min-h-11 items-center px-1 text-dim hover:text-ink">Front door</a>
             <a href="/ecosystem" className="hidden min-h-11 items-center px-1 text-dim hover:text-ink sm:inline-flex">Ecosystem</a>
-            {state && <button onClick={signOut} className="rounded-md border border-gold/25 px-3 py-2 text-dim hover:text-ink">Sign out</button>}
+            {state && <button onClick={signOut} className="tap rounded-md border border-gold/25 px-3 py-2 text-dim hover:text-ink">Sign out</button>}
           </nav>
         </div>
       </header>
@@ -348,13 +348,13 @@ export default function Workspace({ convexUrl }: { convexUrl: string | null }) {
                               await fetch("/api/mail/disconnect", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
                               load();
                             }}
-                            className="rounded border border-gold/25 px-3 py-2 text-dim hover:text-danger"
+                            className="tap rounded border border-gold/25 px-3 py-2 text-dim hover:text-danger"
                           >
                             Disconnect
                           </button>
                         </>
                       ) : state.gmailReady ? (
-                        <a href="/api/mail/connect" className="rounded bg-wine px-3 py-2 font-bold text-ink">Connect Gmail</a>
+                        <a href="/api/mail/connect" className="tap rounded bg-wine px-3 py-2 font-bold text-ink">Connect Gmail</a>
                       ) : (
                         <span className="text-goldHi">Gmail connection is not configured on this deployment</span>
                       )}

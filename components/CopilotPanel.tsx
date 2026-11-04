@@ -179,8 +179,8 @@ export default function CopilotPanel({ className = "" }: { className?: string })
           <p className="text-[11px] font-semibold uppercase tracking-wider text-goldHi">Transcript · review before acting</p>
           <p className="mt-1 text-sm">{transcript || "(nothing heard)"}</p>
           <div className="mt-2 flex gap-2">
-            <button onClick={() => send(transcript)} disabled={!transcript.trim() || busy} className="rounded bg-wine px-3 py-2 text-xs font-bold text-ink disabled:opacity-50">Send</button>
-            <button onClick={() => setTranscript(null)} className="rounded border border-gold/25 px-3 py-2 text-xs text-dim">Cancel</button>
+            <button onClick={() => send(transcript)} disabled={!transcript.trim() || busy} className="tap rounded bg-wine px-3 py-2 text-xs font-bold text-ink disabled:opacity-50">Send</button>
+            <button onClick={() => setTranscript(null)} className="tap rounded border border-gold/25 px-3 py-2 text-xs text-dim">Cancel</button>
           </div>
         </div>
       )}
@@ -197,7 +197,7 @@ export default function CopilotPanel({ className = "" }: { className?: string })
               </ul>
               <div className="mt-2 flex gap-2">
                 <button onClick={() => post({ op: "decide", approvalId: a.id, decision: "approve" })} disabled={busy} className="rounded border border-gold/50 bg-plum px-3 py-2 text-xs font-bold text-ink">Approve</button>
-                <button onClick={() => post({ op: "decide", approvalId: a.id, decision: "deny" })} disabled={busy} className="rounded border border-gold/25 px-3 py-2 text-xs text-dim">Deny</button>
+                <button onClick={() => post({ op: "decide", approvalId: a.id, decision: "deny" })} disabled={busy} className="tap rounded border border-gold/25 px-3 py-2 text-xs text-dim">Deny</button>
               </div>
             </div>
           ))}
@@ -223,7 +223,7 @@ export default function CopilotPanel({ className = "" }: { className?: string })
           spellCheck={false}
           className="min-w-0 flex-1 rounded-lg border border-gold/25 bg-night px-3 py-2 font-mono text-xs outline-none focus:border-gold"
         />
-        <button type="submit" disabled={busy || !command.trim()} className="rounded-lg bg-wine px-3 py-2 text-xs font-bold text-ink disabled:opacity-50">Run</button>
+        <button type="submit" disabled={busy || !command.trim()} className="tap rounded-lg bg-wine px-3 py-2 text-xs font-bold text-ink disabled:opacity-50">Run</button>
       </form>
 
       <div className="flex flex-wrap items-center gap-2 px-3 pb-3 text-[11px] text-dim">
