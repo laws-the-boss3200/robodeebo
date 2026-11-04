@@ -3,10 +3,9 @@ import { NextResponse } from "next/server";
 import { json } from "@/lib/http";
 import { RATE_LIMITS } from "@/lib/security/traffic";
 import { limit } from "@/lib/mesh";
-import { buildAuthUrl, createPkce } from "@/lib/mail/gmail";
+import { buildAuthUrl, createPkce, gmailConfigStatus } from "@/lib/mail/gmail";
 import { sealToken } from "@/lib/mail/tokens";
 import { signLoginState } from "@/lib/workspace/oauthstate";
-import { gmailConfiguration } from "@/lib/workspace/mail";
 import { ipKeyOf, oauthCookie } from "@/lib/workspace/http";
 
 export const dynamic = "force-dynamic";
@@ -17,13 +16,14 @@ export const dynamic = "force-dynamic";
  * attaches the read-only mailbox. Fails closed when Google is unconfigured.
  */
 export async function GET(req: NextRequest) {
-  const config = gmailConfiguration();
+  const { config, missing } = gmailConfigStatus();
   if (!config) {
     return json(
       {
         ok: false,
         code: "google_not_configured",
-        error: "Google sign-in is not configured on this deployment. Set GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET and GOOGLE_REDIRECT_URI, then try again.",
+        missing,
+        error: `Google sign-in is not configured on this deployment. Missing in Vercel: ${missing.join(", ")}. Set ${missing.length === 1 ? "it" : "them"}, redeploy, then try again.`,
       },
       503,
     );

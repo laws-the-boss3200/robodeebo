@@ -4,7 +4,7 @@ import { guardBody, json, readJson } from "@/lib/http";
 import { RATE_LIMITS } from "@/lib/security/traffic";
 import { deviceLabel } from "@/lib/auth/sessions";
 import { signUp, type AuthResult } from "@/lib/workspace/auth";
-import { getStore } from "@/lib/workspace/store";
+import { getStore, lastStoreFailure, safeStoreDetail } from "@/lib/workspace/store";
 import { attachDevice, attachSession, deviceIdFrom, ipKeyOf } from "@/lib/workspace/http";
 import { runBreachCheck } from "@/lib/security/breach-service";
 
@@ -50,7 +50,20 @@ async function handle(req: NextRequest) {
     );
   } catch (e) {
     console.error("auth signup: account store failed:", e instanceof Error ? e.message : e);
-    return json({ ok: false, error: "Account creation is temporarily unavailable: the account store did not answer. Try again in a moment." }, 503);
+    // Name the failing call and its sanitized reason, so a broken deployment can
+    // be diagnosed from the response instead of the dashboard logs.
+    const failure = lastStoreFailure();
+    const detail = failure ? `${failure.kind} ${failure.op}: ${failure.detail}` : safeStoreDetail(e);
+    console.error("auth signup: store failure detail:", detail);
+    return json(
+      {
+        ok: false,
+        code: "store_unavailable",
+        error: "Account creation is temporarily unavailable: the account store did not answer. Try again in a moment.",
+        detail,
+      },
+      503,
+    );
   }
 
   if (!result.ok) {

@@ -16,6 +16,14 @@ export interface GmailConfig {
   redirectUri: string;
 }
 
+export const GMAIL_ENV_VARS = ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "GOOGLE_REDIRECT_URI"] as const;
+
+/** The config plus the names of the variables that are missing, for clear errors. */
+export function gmailConfigStatus(source: Record<string, string | undefined> = process.env): { config: GmailConfig | null; missing: string[] } {
+  const config = gmailConfig(source);
+  return { config, missing: config ? [] : GMAIL_ENV_VARS.filter((name) => !source[name]) };
+}
+
 /** Configured when all three values are present. Without them, connect fails closed. */
 export function gmailConfig(source: Record<string, string | undefined> = process.env): GmailConfig | null {
   const clientId = source.GOOGLE_CLIENT_ID;

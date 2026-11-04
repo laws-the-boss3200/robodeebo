@@ -73,7 +73,8 @@ export interface SenderHistoryRow {
 }
 
 export interface WorkspaceStore {
-  createAccount(row: AccountRow): Promise<void>;
+  /** Returns the stored id, which the backend may assign (Convex does). */
+  createAccount(row: AccountRow): Promise<string | void>;
   accountByEmail(email: string): Promise<AccountRow | null>;
   accountById(id: string): Promise<AccountRow | null>;
   createSession(row: SessionRow): Promise<void>;
@@ -97,26 +98,62 @@ export interface WorkspaceStore {
   recordSender(userId: string, domain: string, at: number): Promise<void>;
   getCopilotState(userId: string): Promise<string | null>;
   setCopilotState(userId: string, doc: string, at: number): Promise<void>;
+  /** Removes the account and every row stored for it. */
+  deleteAccount(userId: string): Promise<void>;
   /** Used by the scheduled breach rescan; never returns password hashes. */
   listAccounts(): Promise<{ id: string; email: string }[]>;
 }
 
 // ---------- Convex ----------
 
+export interface StoreFailure {
+  at: number;
+  kind: "read" | "write";
+  op: string;
+  detail: string;
+}
+
+let lastFailure: StoreFailure | null = null;
+
+/** The most recent failed Convex call. Holds no secrets: see safeStoreDetail. */
+export function lastStoreFailure(): StoreFailure | null {
+  return lastFailure;
+}
+
+/** A store error with URLs, addresses, tokens and long ids removed. */
+export function safeStoreDetail(e: unknown): string {
+  const raw = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
+  return raw
+    .replace(/https?:\/\/\S+/g, "<url>")
+    .replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, "<email>")
+    .replace(/\b[A-Za-z0-9_-]{32,}\b/g, "<redacted>")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 300);
+}
+
 class ConvexStore implements WorkspaceStore {
   private client: ConvexHttpClient;
   constructor(private secret: string, url: string) {
     this.client = new ConvexHttpClient(url);
   }
+  private async track<T>(kind: "read" | "write", op: string, call: () => Promise<T>): Promise<T> {
+    try {
+      return await call();
+    } catch (e) {
+      lastFailure = { at: Date.now(), kind, op, detail: safeStoreDetail(e) };
+      throw e;
+    }
+  }
   private read<T>(op: string, args: Record<string, unknown>): Promise<T> {
-    return this.client.query(api.workspace.read, { secret: this.secret, op, args }) as Promise<T>;
+    return this.track("read", op, () => this.client.query(api.workspace.read, { secret: this.secret, op, args }) as Promise<T>);
   }
   private write<T>(op: string, args: Record<string, unknown>): Promise<T> {
-    return this.client.mutation(api.workspace.write, { secret: this.secret, op, args }) as Promise<T>;
+    return this.track("write", op, () => this.client.mutation(api.workspace.write, { secret: this.secret, op, args }) as Promise<T>);
   }
 
   async createAccount(row: AccountRow) {
-    await this.write("account.create", row as unknown as Record<string, unknown>);
+    return this.write<string>("account.create", row as unknown as Record<string, unknown>);
   }
   async accountByEmail(email: string) {
     const row = await this.read<Record<string, unknown> | null>("account.byEmail", { email });
@@ -196,6 +233,9 @@ class ConvexStore implements WorkspaceStore {
   async setCopilotState(userId: string, doc: string, at: number) {
     await this.write("copilot.set", { userId, doc, at });
   }
+  async deleteAccount(userId: string) {
+    await this.write("account.delete", { userId });
+  }
   async listAccounts() {
     const rows = await this.read<{ id: string; email: string }[]>("accounts.list", {});
     return rows ?? [];
@@ -222,6 +262,7 @@ export function createMemoryStore(): WorkspaceStore {
       if (accounts.has(row.email)) throw new Error("email already registered");
       accounts.set(row.email, row);
       accountsById.set(row.id, row);
+      return row.id;
     },
     async accountByEmail(email) {
       return accounts.get(email.toLowerCase()) ?? null;
@@ -317,6 +358,21 @@ export function createMemoryStore(): WorkspaceStore {
     },
     async setCopilotState(userId, doc) {
       copilot.set(userId, doc);
+    },
+    async deleteAccount(userId) {
+      const account = accountsById.get(userId);
+      if (account) {
+        accounts.delete(account.email);
+        accountsById.delete(userId);
+      }
+      for (const [id, row] of sessions) if (row.userId === userId) sessions.delete(id);
+      for (const [key, row] of devices) if (row.userId === userId) devices.delete(key);
+      for (let i = signIns.length - 1; i >= 0; i--) if (signIns[i]!.userId === userId) signIns.splice(i, 1);
+      messages.delete(userId);
+      mailAccounts.delete(userId);
+      activity.delete(userId);
+      copilot.delete(userId);
+      for (const key of [...senders.keys()]) if (key.startsWith(`${userId}:`)) senders.delete(key);
     },
     async listAccounts() {
       return [...accountsById.values()].map((a) => ({ id: a.id, email: a.email }));

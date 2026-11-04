@@ -79,13 +79,15 @@ async function writeOp(ctx: MutationCtx, name: string, a: Args) {
       const email = str(a.email, "email", 254).toLowerCase();
       const existing = await ctx.db.query("accounts").withIndex("by_email", (q) => q.eq("email", email)).unique();
       if (existing) throw new Error("email already registered");
-      await ctx.db.insert("accounts", {
-        email,
-        name: str(a.name, "name", 120),
-        passwordHash: str(a.passwordHash, "passwordHash", 400),
-        createdAt: num(a.createdAt, "createdAt"),
-      });
-      return true;
+      // Return the row id: every session, device and activity row keys off it.
+      return String(
+        await ctx.db.insert("accounts", {
+          email,
+          name: str(a.name, "name", 120),
+          passwordHash: str(a.passwordHash, "passwordHash", 400),
+          createdAt: num(a.createdAt, "createdAt"),
+        }),
+      );
     }
     case "session.create":
       await ctx.db.insert("sessions", {
@@ -252,6 +254,30 @@ async function writeOp(ctx: MutationCtx, name: string, a: Args) {
         .unique();
       if (existing) await ctx.db.patch(existing._id, { seen: existing.seen + 1, lastSeenAt: at });
       else await ctx.db.insert("senderHistory", { userId, domain, seen: 1, firstSeenAt: at, lastSeenAt: at });
+      return true;
+    }
+    case "account.delete": {
+      const userId = str(a.userId, "userId");
+      const sessions = await ctx.db.query("sessions").withIndex("by_user", (q) => q.eq("userId", userId)).take(200);
+      for (const row of sessions) await ctx.db.delete(row._id);
+      const devices = await ctx.db.query("devices").withIndex("by_user", (q) => q.eq("userId", userId)).take(200);
+      for (const row of devices) await ctx.db.delete(row._id);
+      const signIns = await ctx.db.query("signIns").withIndex("by_user_at", (q) => q.eq("userId", userId)).take(500);
+      for (const row of signIns) await ctx.db.delete(row._id);
+      const mail = await ctx.db.query("mailMessages").withIndex("by_user", (q) => q.eq("userId", userId)).take(400);
+      for (const row of mail) await ctx.db.delete(row._id);
+      const mailAccount = await ctx.db.query("mailAccounts").withIndex("by_user", (q) => q.eq("userId", userId)).take(5);
+      for (const row of mailAccount) await ctx.db.delete(row._id);
+      const activity = await ctx.db.query("activity").withIndex("by_user_at", (q) => q.eq("userId", userId)).take(500);
+      for (const row of activity) await ctx.db.delete(row._id);
+      const senders = await ctx.db.query("senderHistory").withIndex("by_user_domain", (q) => q.eq("userId", userId)).take(200);
+      for (const row of senders) await ctx.db.delete(row._id);
+      const copilot = await ctx.db.query("copilotState").withIndex("by_user", (q) => q.eq("userId", userId)).unique();
+      if (copilot) await ctx.db.delete(copilot._id);
+      const releases = await ctx.db.query("releases").withIndex("by_user", (q) => q.eq("userId", userId)).take(200);
+      for (const row of releases) await ctx.db.delete(row._id);
+      const account = await ctx.db.get(userId as never);
+      if (account) await ctx.db.delete(account._id);
       return true;
     }
     default:

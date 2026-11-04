@@ -68,9 +68,15 @@ export async function signUp(deps: AuthDeps, input: SignInInput & { name: string
 
   const account = { id: newId(), email, name, passwordHash: await hashPassword(input.password), createdAt: now };
   try {
-    await deps.store.createAccount(account);
-  } catch {
-    return { ok: false, error: "An account with that email already exists. Sign in instead.", status: 409 };
+    // Convex assigns its own row id; sessions must point at that row, not at the
+    // id generated here, or no session can ever resolve back to the account.
+    account.id = (await deps.store.createAccount(account)) ?? account.id;
+  } catch (e) {
+    // Only a real duplicate is a 409. Any other store failure must surface as a
+    // failure, or a broken backend looks like "that email is taken".
+    const raced = await deps.store.accountByEmail(email).catch(() => null);
+    if (raced) return { ok: false, error: "An account with that email already exists. Sign in instead.", status: 409 };
+    throw e;
   }
 
   await deps.store.upsertDevice({
@@ -238,7 +244,7 @@ export async function signInWithGoogle(
       createdAt: now,
     };
     try {
-      await deps.store.createAccount(account);
+      account.id = (await deps.store.createAccount(account)) ?? account.id;
       created = true;
     } catch {
       const raced = await deps.store.accountByEmail(email);
