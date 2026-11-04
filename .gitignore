@@ -12,3 +12,4 @@ next-env.d.ts
 .env.production
 reports/
 backend/node_modules/
+/artifacts/
