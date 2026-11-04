@@ -211,7 +211,7 @@ export default function CopilotPanel({ className = "" }: { className?: string })
         }}
         className="flex items-center gap-2 border-t border-gold/20 p-3"
       >
-        <button type="button" onClick={listen} aria-pressed={listening} aria-label="Speak a request" className={`rounded-lg border px-2.5 py-2 text-sm ${listening ? "border-gold text-goldHi" : "border-gold/25 text-dim"}`}>
+        <button type="button" onClick={listen} aria-pressed={listening} aria-label="Speak a request" className={`tap rounded-lg border px-2.5 py-2 text-sm ${listening ? "border-gold text-goldHi" : "border-gold/25 text-dim"}`}>
           {listening ? "■" : "🎙"}
         </button>
         <label htmlFor="copilot-input" className="sr-only">Copilot request</label>
