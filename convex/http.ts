@@ -1,7 +1,7 @@
 import { httpRouter } from "convex/server";
 import { httpAction } from "./_generated/server";
 import { internal } from "./_generated/api";
-import { clientKey } from "../lib/security/traffic";
+import { clientKey, resolveClientSalt } from "../lib/security/traffic";
 
 const http = httpRouter();
 
@@ -30,7 +30,7 @@ http.route({
     try { payload = JSON.parse(raw); } catch { return json({ ok: false, error: "invalid JSON" }, 400); }
 
     const ip = String(payload.clientIp ?? req.headers.get("x-forwarded-for")?.split(",")[0] ?? "unknown");
-    const key = await clientKey(ip, process.env.CLIENT_KEY_SALT ?? "robodeebo");
+    const key = await clientKey(ip, await resolveClientSalt(process.env.CLIENT_KEY_SALT, process.env.MESH_SHARED_SECRET));
     const headers = typeof payload.headers === "object" && payload.headers ? Object.fromEntries(Object.entries(payload.headers as Record<string, unknown>).map(([k, v]) => [k.toLowerCase(), String(v)])) : undefined;
 
     const result = await ctx.runMutation(internal.inspections.ingestInternal, {

@@ -2,7 +2,7 @@ import "server-only";
 import type { NextRequest, NextResponse } from "next/server";
 import { parseCookies } from "../auth/sessions";
 import { ipOf } from "../http";
-import { clientKey } from "../security/traffic";
+import { clientKey, resolveClientSalt } from "../security/traffic";
 import { getEnv } from "../env";
 import { authenticate, AUTH_COOKIES, type SessionContext } from "./auth";
 import { getStore } from "./store";
@@ -26,7 +26,7 @@ export function deviceIdFrom(req: NextRequest): { id: string; isNew: boolean } {
 }
 
 export async function ipKeyOf(req: NextRequest): Promise<string> {
-  return clientKey(ipOf(req), getEnv().CLIENT_KEY_SALT);
+  return clientKey(ipOf(req), await resolveClientSalt(getEnv().CLIENT_KEY_SALT));
 }
 
 export async function sessionFrom(req: NextRequest): Promise<SessionContext | null> {
@@ -53,8 +53,10 @@ export function attachDevice(res: NextResponse, deviceId: string): NextResponse 
 }
 
 export function detachSession(res: NextResponse): NextResponse {
+  // Only the session ends. The device cookie is the browser's identity for the
+  // known-device check, so clearing it here would lock this browser out of its own
+  // account: the next sign-in would look like an unrecognised device and be refused.
   res.headers.append("set-cookie", cookie(AUTH_COOKIES.session, "", 0));
-  res.headers.append("set-cookie", cookie(AUTH_COOKIES.device, "", 0));
   return res;
 }
 

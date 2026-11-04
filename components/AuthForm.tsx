@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
-export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
+export default function AuthForm({ mode, googleReady = false }: { mode: "login" | "signup"; googleReady?: boolean }) {
   const router = useRouter();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -13,30 +13,60 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (busy) return;
     setBusy(true);
     setError(null);
+
+    // Only a request that never completed is a network problem. Anything the
+    // server answered is reported with the server's own reason or its status.
+    let res: Response;
     try {
-      const res = await fetch(`/api/auth/${mode}`, {
+      res = await fetch(`/api/auth/${mode}`, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(mode === "signup" ? { name, email, password } : { email, password }),
       });
-      const data = (await res.json()) as { ok?: boolean; error?: string };
-      if (!res.ok || !data.ok) {
-        setError(data.error ?? "That did not work. Try again.");
-        return;
-      }
-      router.push("/dashboard");
-      router.refresh();
     } catch {
-      setError("Network error. Try again.");
-    } finally {
+      setError("Could not reach the server. Check your connection and try again.");
       setBusy(false);
+      return;
     }
+
+    const data = (await res.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
+    if (!data || typeof data !== "object") {
+      setError(`The server could not complete that request (HTTP ${res.status}). The deployment log has the details.`);
+      setBusy(false);
+      return;
+    }
+    if (!res.ok || !data.ok) {
+      setError(data.error ?? `That did not work (HTTP ${res.status}). Try again.`);
+      setBusy(false);
+      return;
+    }
+
+    router.push("/dashboard");
+    router.refresh();
+    setBusy(false);
   };
 
   return (
     <form onSubmit={submit} className="space-y-4">
+      {googleReady && (
+        <>
+          <a
+            href="/api/auth/google"
+            className="flex w-full items-center justify-center gap-2 rounded-lg border border-edge bg-night py-2.5 text-sm font-bold transition hover:border-signal"
+          >
+            <span aria-hidden className="font-mono text-base text-signal">G</span>
+            Continue with Google
+          </a>
+          <div className="flex items-center gap-3 text-[0.65rem] font-semibold uppercase tracking-wider text-dim">
+            <span className="h-px flex-1 bg-edge" />
+            or use a password
+            <span className="h-px flex-1 bg-edge" />
+          </div>
+        </>
+      )}
       {mode === "signup" && (
         <label className="block">
           <span className="text-xs font-semibold uppercase tracking-wider text-dim">Name</span>

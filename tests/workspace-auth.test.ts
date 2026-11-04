@@ -114,6 +114,18 @@ describe("login and sessions", () => {
     expect((await sessionGET(getRequest("/api/auth/session", first.cookies))).status).toBe(401);
   });
 
+  it("keeps device trust after sign-out so the same browser can sign back in", async () => {
+    const email = `back${++counter}@example.com`;
+    const first = await signUp(email);
+    const out = await logoutPOST(request("/api/auth/logout", {}, first.cookies));
+    expect(out.status).toBe(200);
+    const raw = out.headers.getSetCookie?.() ?? [out.headers.get("set-cookie") ?? ""];
+    // Sign-out ends the session but must not delete the browser's device identity.
+    expect(raw.some((line) => line.startsWith("deebo_device="))).toBe(false);
+    const login = await loginPOST(request("/api/auth/login", { email, password: "correct horse battery" }, { deebo_device: first.cookies.deebo_device! }));
+    expect(login.status).toBe(200);
+  });
+
   it("returns 401 for the workspace when signed out", async () => {
     expect((await stateGET(getRequest("/api/workspace/state", {}))).status).toBe(401);
   });

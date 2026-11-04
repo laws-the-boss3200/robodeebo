@@ -10,6 +10,24 @@ export const VERCEL_ORIGIN = "https://robodeebo.vercel.app";
  *   site keeps working until robodeebo.online resolves to Vercel.
  * Preview deployments are never redirected.
  */
+function trustedHost(host: string): boolean {
+  return host === CANONICAL_HOST || host === `www.${CANONICAL_HOST}` || host === "localhost" || host === "127.0.0.1" || host.endsWith(".vercel.app");
+}
+
+/**
+ * Origin to send the browser back to after an OAuth round trip. Staying on the
+ * host the flow started on keeps the session cookie valid; an unrecognised host
+ * falls back to the canonical site, so this can never become an open redirect.
+ */
+export function requestOrigin(headers: Headers): string {
+  const raw = (headers.get("x-forwarded-host") ?? headers.get("host") ?? "").split(",")[0]!.trim().toLowerCase();
+  const host = raw.split(":")[0] ?? "";
+  if (!host || !trustedHost(host)) return SITE_URL;
+  if (host === "localhost" || host === "127.0.0.1") return `http://${raw}`;
+  const proto = (headers.get("x-forwarded-proto") ?? "https").split(",")[0]!.trim().toLowerCase();
+  return `${proto === "http" ? "http" : "https"}://${raw}`;
+}
+
 export function canonicalRedirect(host: string | null, opts: { redirectVercel: boolean; vercelEnv?: string }): string | null {
   if (!host) return null;
   const h = host.toLowerCase().split(":")[0];

@@ -1,6 +1,6 @@
 import "server-only";
 import { NextResponse, type NextRequest } from "next/server";
-import { clientKey } from "./security/traffic";
+import { clientKey, resolveClientSalt } from "./security/traffic";
 import { getEnv } from "./env";
 import { inspect, limit } from "./mesh";
 import type { RateLimitConfig } from "./security/traffic";
@@ -16,7 +16,7 @@ export function ipOf(req: NextRequest): string {
 }
 
 export async function keyOf(req: NextRequest): Promise<string> {
-  return clientKey(ipOf(req), getEnv().CLIENT_KEY_SALT);
+  return clientKey(ipOf(req), await resolveClientSalt(getEnv().CLIENT_KEY_SALT));
 }
 
 /** Read a JSON body with a hard size cap. Returns a Response on failure. */
@@ -30,6 +30,24 @@ export async function readJson(req: NextRequest): Promise<{ ok: true; raw: strin
     return { ok: true, raw, data: JSON.parse(raw) };
   } catch {
     return { ok: false, res: json({ ok: false, error: "invalid JSON" }, 400) };
+  }
+}
+
+/** Enough detail to diagnose a store failure without leaking configuration values. */
+function describeFailure(e: unknown): string {
+  if (!(e instanceof Error)) return String(e);
+  const code = (e as { code?: unknown }).code;
+  const parts = [e.name, e.message || "(empty message)"];
+  if (code !== undefined) parts.push(`code=${String(code)}`);
+  return parts.join(": ");
+}
+
+function storeHint(): string {
+  try {
+    const url = getEnv().NEXT_PUBLIC_CONVEX_URL;
+    return url ? `backend=convex host=${new URL(url).host}` : "backend=memory";
+  } catch {
+    return "backend=unknown";
   }
 }
 
@@ -48,7 +66,15 @@ export async function guardBody(req: NextRequest, route: string, body: unknown, 
     const d = limit(`${route}:${key}`, config);
     if (!d.allowed) return rateLimited(d.retryAfterMs);
   }
-  const result = await inspect({ method: req.method, path: route, body, headers: { "user-agent": req.headers.get("user-agent") ?? "" } }, key, "api");
+  let result: Awaited<ReturnType<typeof inspect>>;
+  try {
+    result = await inspect({ method: req.method, path: route, body, headers: { "user-agent": req.headers.get("user-agent") ?? "" } }, key, "api");
+  } catch (e) {
+    // Never wave a request through because the inspection store is down, and never
+    // let it become an empty 500 the client cannot explain. Fail closed, in JSON.
+    console.error("guardBody: inspection store unavailable:", route, describeFailure(e), storeHint());
+    return json({ ok: false, error: "Security checks are temporarily unavailable on this deployment. Try again in a moment." }, 503);
+  }
   if (result.rateLimited) return rateLimited(result.retryAfterMs);
   const reject = result.verdict === "block" || (strict && result.verdict === "flag");
   if (reject && getEnv().SECURITY_MODE === "enforce") {

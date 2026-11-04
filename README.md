@@ -73,7 +73,7 @@ Every gate runs in GitHub Actions on each push and PR, and again inside every Ve
    - the rate limiter enforces its burst cap
    - code-audit rubric (`scripts/code-audit.ts`): no hardcoded secrets; no `eval`, `new Function` or `dangerouslySetInnerHTML`; every mutating route has a body cap; every body-reading route inspects its payload; middleware applies the limiter and headers; every public Convex mutation requires the mesh secret; env files are git-ignored
 4. `npm audit --omit=dev --audit-level=high` (CI)
-5. A production env gate: production builds fail unless `CLIENT_KEY_SALT` is unique and `SECURITY_MODE=enforce`
+5. A production env gate: production builds fail unless `SECURITY_MODE=enforce`. `CLIENT_KEY_SALT` is optional: when it is unset the runtime derives a deployment-unique salt from `MESH_SHARED_SECRET`, and the build prints a warning instead of failing
 6. A post-deploy live smoke test (`.github/workflows/post-deploy.yml`). On every successful Vercel deployment it attacks the live URL and checks headers, edge blocking, body inspection, benign pass-through and the state feed
 
 ## API
@@ -98,7 +98,7 @@ Every gate runs in GitHub Actions on each push and PR, and again inside every Ve
 | --- | --- | --- |
 | `CONVEX_DEPLOY_KEY` | Vercel (build) | Production deploy key. When set, each Vercel build runs `convex deploy` and injects `NEXT_PUBLIC_CONVEX_URL` |
 | `MESH_SHARED_SECRET` | Vercel + Convex | 32+ characters; authenticates Next.js and mesh sites to Convex |
-| `CLIENT_KEY_SALT` | Vercel + Convex | Salt for hashing client IPs; required in production |
+| `CLIENT_KEY_SALT` | Vercel + Convex | Salt for hashing client IPs. Optional: unset means one is derived from `MESH_SHARED_SECRET` |
 | `SECURITY_MODE` | Vercel | `enforce` (default) or `monitor` |
 | `NEXT_PUBLIC_SITE_HOST` | Vercel | Canonical host, default `robodeebo.online` |
 | `CANONICAL_REDIRECT` | Vercel (Production) | `on` redirects `robodeebo.vercel.app` to the canonical host (default `off`) |

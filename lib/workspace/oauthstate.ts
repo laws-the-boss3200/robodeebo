@@ -1,5 +1,7 @@
-// Signed OAuth state. The state binds the callback to the account that started
-// the flow, so a leaked redirect URL cannot attach an attacker's mailbox.
+// Signed OAuth state. A "mail" state binds the callback to the signed-in
+// account that started the flow, so a leaked redirect URL cannot attach an
+// attacker's mailbox. A "login" state carries no user: the callback creates or
+// finds the account from the Google identity instead.
 
 const SECRET = () => process.env.MESH_SHARED_SECRET ?? "robodeebo-local-development-secret";
 
@@ -17,12 +19,22 @@ async function hmac(payload: string): Promise<string> {
 
 export const STATE_TTL_MS = 10 * 60_000;
 
-export async function signState(userId: string, now = Date.now()): Promise<string> {
-  const payload = b64url(new TextEncoder().encode(JSON.stringify({ userId, exp: now + STATE_TTL_MS, nonce: crypto.randomUUID() })));
-  return `${payload}.${await hmac(payload)}`;
+export type OAuthIntent = "mail" | "login";
+
+interface StatePayload {
+  userId?: string;
+  intent?: OAuthIntent;
+  exp: number;
+  nonce: string;
 }
 
-export async function verifyState(state: string | undefined, now = Date.now()): Promise<string | null> {
+async function sign(payload: StatePayload): Promise<string> {
+  const encoded = b64url(new TextEncoder().encode(JSON.stringify(payload)));
+  return `${encoded}.${await hmac(encoded)}`;
+}
+
+/** Verify signature and expiry. Anything else is treated as absent. */
+async function verified(state: string | undefined, now: number): Promise<StatePayload | null> {
   if (!state) return null;
   const [payload, signature] = state.split(".");
   if (!payload || !signature) return null;
@@ -32,10 +44,35 @@ export async function verifyState(state: string | undefined, now = Date.now()): 
   for (let i = 0; i < Math.max(expected.length, signature.length); i++) diff |= (expected.charCodeAt(i) || 0) ^ (signature.charCodeAt(i) || 0);
   if (diff !== 0) return null;
   try {
-    const decoded = JSON.parse(atob(payload.replace(/-/g, "+").replace(/_/g, "/"))) as { userId?: string; exp?: number };
-    if (typeof decoded.userId !== "string" || typeof decoded.exp !== "number" || decoded.exp < now) return null;
-    return decoded.userId;
+    const decoded = JSON.parse(atob(payload.replace(/-/g, "+").replace(/_/g, "/"))) as StatePayload;
+    if (typeof decoded.exp !== "number" || decoded.exp < now) return null;
+    if (decoded.intent === "login") return decoded;
+    if (typeof decoded.userId !== "string") return null;
+    return decoded;
   } catch {
     return null;
   }
+}
+
+export async function signState(userId: string, now = Date.now()): Promise<string> {
+  return sign({ userId, intent: "mail", exp: now + STATE_TTL_MS, nonce: crypto.randomUUID() });
+}
+
+export async function signLoginState(now = Date.now()): Promise<string> {
+  return sign({ intent: "login", exp: now + STATE_TTL_MS, nonce: crypto.randomUUID() });
+}
+
+/** Full state: intent plus the bound user id when the flow was started signed in. */
+export async function verifyStateFull(state: string | undefined, now = Date.now()): Promise<{ userId?: string; intent: OAuthIntent } | null> {
+  const payload = await verified(state, now);
+  if (!payload) return null;
+  if (payload.intent === "login") return { intent: "login" };
+  return { userId: payload.userId, intent: "mail" };
+}
+
+/** User id for a mail state, or null for login states and bad states. */
+export async function verifyState(state: string | undefined, now = Date.now()): Promise<string | null> {
+  const full = await verifyStateFull(state, now);
+  if (!full || full.intent !== "mail" || typeof full.userId !== "string") return null;
+  return full.userId;
 }

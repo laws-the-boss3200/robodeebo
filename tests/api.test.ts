@@ -78,8 +78,8 @@ describe("unified env validation", () => {
   it("rejects short secrets", () => {
     expect(envSchema.safeParse({ NEXT_PUBLIC_CONVEX_URL: "https://x.convex.cloud", MESH_SHARED_SECRET: "short" }).success).toBe(false);
   });
-  it("requires a unique salt in production", () => {
-    expect(productionIssues(envSchema.parse({ VERCEL_ENV: "production" }))).toHaveLength(1);
+  it("does not block production on a missing salt, since it is derived from the mesh secret", () => {
+    expect(productionIssues(envSchema.parse({ VERCEL_ENV: "production" }))).toHaveLength(0);
     expect(productionIssues(envSchema.parse({ VERCEL_ENV: "production", CLIENT_KEY_SALT: "a-unique-production-salt" }))).toHaveLength(0);
   });
   it("treats empty strings as unset", () => {

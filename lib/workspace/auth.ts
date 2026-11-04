@@ -206,4 +206,72 @@ export async function signOut(deps: AuthDeps, token: string | undefined): Promis
   await deps.store.logActivity(activity(session.userId, "user", "signout", "Signed out", now));
 }
 
+export interface GoogleSignInInput {
+  email: string;
+  name?: string;
+  deviceId: string;
+  deviceLabel: string;
+  ipKey: string;
+}
+
+/**
+ * Sign in with a Google identity. The first sign-in creates the account; later
+ * ones reuse it. The stored password is a random hash nobody knows, so password
+ * sign-in for a Google-only account always fails closed.
+ */
+export async function signInWithGoogle(
+  deps: AuthDeps,
+  input: GoogleSignInInput,
+): Promise<AuthSuccess & { created: boolean } | AuthFailure> {
+  const now = deps.now ?? Date.now();
+  const email = input.email.trim().toLowerCase();
+  if (!EMAIL.test(email)) return { ok: false, error: "Google did not return a usable email address.", status: 400 };
+
+  let account = await deps.store.accountByEmail(email);
+  let created = false;
+  if (!account) {
+    account = {
+      id: newId(),
+      email,
+      name: (input.name?.trim() || email.split("@")[0] || "Deebo user").slice(0, 120),
+      passwordHash: await hashPassword(`google:${crypto.randomUUID()}${crypto.randomUUID()}`),
+      createdAt: now,
+    };
+    try {
+      await deps.store.createAccount(account);
+      created = true;
+    } catch {
+      const raced = await deps.store.accountByEmail(email);
+      if (!raced) return { ok: false, error: "Could not create that account. Try again.", status: 500 };
+      account = raced;
+    }
+  }
+
+  await deps.store.upsertDevice({
+    id: newId(),
+    userId: account.id,
+    deviceId: input.deviceId,
+    label: input.deviceLabel,
+    fingerprint: deviceFingerprint(input.deviceLabel, null),
+    firstSeenAt: now,
+    lastSeenAt: now,
+  });
+
+  const token = createToken();
+  await deps.store.createSession({
+    id: newId(),
+    userId: account.id,
+    tokenHash: await hashToken(token),
+    deviceId: input.deviceId,
+    deviceLabel: input.deviceLabel,
+    createdAt: now,
+    lastSeenAt: now,
+  });
+  await deps.store.recordSignIn({ id: newId(), userId: account.id, at: now, ipKey: input.ipKey, deviceId: input.deviceId, succeeded: true, reason: "google" });
+  await deps.store.logActivity(activity(account.id, "system", "signin.google", `Signed in with Google from ${input.deviceLabel}`, now));
+  if (created) await deps.store.logActivity(activity(account.id, "system", "account.created", `Account created with Google from ${input.deviceLabel}`, now));
+
+  return { ok: true, token, deviceId: input.deviceId, account: { id: account.id, email: account.email, name: account.name }, created };
+}
+
 export const AUTH_COOKIES = { session: SESSION_COOKIE, device: "deebo_device" } as const;

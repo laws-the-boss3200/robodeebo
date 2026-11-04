@@ -88,9 +88,27 @@ export function getEnv(source: Record<string, string | undefined> = process.env)
  */
 export function productionIssues(env: Env): string[] {
   const issues: string[] = [];
-  if (env.CLIENT_KEY_SALT === "robodeebo-dev-salt") issues.push("CLIENT_KEY_SALT must be set to a unique value");
   if (env.SECURITY_MODE !== "enforce") issues.push("SECURITY_MODE should be 'enforce' in production");
   return issues;
+}
+
+/**
+ * Non-fatal production notes. CLIENT_KEY_SALT is not blocked at build time because the
+ * runtime derives a deployment-unique salt from MESH_SHARED_SECRET whenever Convex is
+ * configured (see resolveClientSalt). Only a deployment with neither, which therefore
+ * persists nothing, falls back to the development salt.
+ */
+export function productionWarnings(env: Env): string[] {
+  const warnings: string[] = [];
+  if (env.CLIENT_KEY_SALT === "robodeebo-dev-salt") {
+    warnings.push(
+      env.MESH_SHARED_SECRET
+        ? "CLIENT_KEY_SALT is not set; deriving one from MESH_SHARED_SECRET."
+        : "CLIENT_KEY_SALT is not set and no MESH_SHARED_SECRET exists: client keys use the development salt. Set CLIENT_KEY_SALT before hosting a Convex deployment.",
+    );
+  }
+  if (!env.NEXT_PUBLIC_CONVEX_URL) warnings.push("NEXT_PUBLIC_CONVEX_URL is not set: this deployment uses the in-memory backend and stores no data.");
+  return warnings;
 }
 
 /** Names of variables that must exist on both Vercel and Convex. */

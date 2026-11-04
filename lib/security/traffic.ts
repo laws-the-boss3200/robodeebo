@@ -111,3 +111,19 @@ export async function clientKey(ip: string, salt: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", data);
   return Array.from(new Uint8Array(digest)).slice(0, 12).map((b) => b.toString(16).padStart(2, "0")).join("");
 }
+
+export const DEV_CLIENT_KEY_SALT = "robodeebo-dev-salt";
+
+/**
+ * The salt used to hash client IPs. An explicit CLIENT_KEY_SALT always wins. Otherwise
+ * derive one from MESH_SHARED_SECRET, which is unique per Convex deployment, so a hosted
+ * deployment never hashes with the public development salt even when nobody set the salt.
+ */
+export async function resolveClientSalt(configured: string | undefined, meshSecret: string | undefined = process.env.MESH_SHARED_SECRET): Promise<string> {
+  if (configured && configured !== DEV_CLIENT_KEY_SALT) return configured;
+  if (meshSecret) {
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`robodeebo/client-key-salt:v1:${meshSecret}`));
+    return Array.from(new Uint8Array(digest)).slice(0, 16).map((b) => b.toString(16).padStart(2, "0")).join("");
+  }
+  return configured ?? DEV_CLIENT_KEY_SALT;
+}

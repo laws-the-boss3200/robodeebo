@@ -3,7 +3,7 @@ import { z } from "zod";
 import { guardBody, json, readJson } from "@/lib/http";
 import { RATE_LIMITS } from "@/lib/security/traffic";
 import { deviceLabel } from "@/lib/auth/sessions";
-import { signIn } from "@/lib/workspace/auth";
+import { signIn, type AuthResult } from "@/lib/workspace/auth";
 import { getStore } from "@/lib/workspace/store";
 import { attachDevice, attachSession, deviceIdFrom, ipKeyOf } from "@/lib/workspace/http";
 
@@ -15,6 +15,15 @@ const schema = z.object({
 });
 
 export async function POST(req: NextRequest) {
+  try {
+    return await handle(req);
+  } catch (e) {
+    console.error("auth login: unhandled failure:", e instanceof Error ? e.message : e);
+    return json({ ok: false, error: "Sign-in could not be completed because of a server problem. Try again in a moment." }, 503);
+  }
+}
+
+async function handle(req: NextRequest) {
   const parsed = await readJson(req);
   if (!parsed.ok) return parsed.res;
   const blocked = await guardBody(req, "/api/auth/login", parsed.data, RATE_LIMITS.auth, false);
@@ -24,16 +33,23 @@ export async function POST(req: NextRequest) {
   if (!input.success) return json({ ok: false, error: input.error.issues[0]?.message ?? "Invalid request." }, 400);
 
   const device = deviceIdFrom(req);
-  const result = await signIn(
-    { store: getStore() },
-    {
-      email: input.data.email,
-      password: input.data.password,
-      deviceId: device.id,
-      deviceLabel: deviceLabel(req.headers.get("user-agent")),
-      ipKey: await ipKeyOf(req),
-    },
-  );
+  let result: AuthResult;
+  try {
+    result = await signIn(
+      { store: getStore() },
+      {
+        email: input.data.email,
+        password: input.data.password,
+        deviceId: device.id,
+        deviceLabel: deviceLabel(req.headers.get("user-agent")),
+        ipKey: await ipKeyOf(req),
+      },
+    );
+  } catch (e) {
+    // A store that cannot answer is our fault, not the visitor's network.
+    console.error("auth login: account store failed:", e instanceof Error ? e.message : e);
+    return json({ ok: false, error: "Sign-in is temporarily unavailable: the account store did not answer. Try again in a moment." }, 503);
+  }
 
   if (!result.ok) {
     const res = json({ ok: false, error: result.error, revoked: result.revoked ?? 0, requiresDeviceApproval: result.requiresDeviceApproval ?? false }, result.status);

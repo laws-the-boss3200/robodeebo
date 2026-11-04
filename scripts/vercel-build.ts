@@ -6,7 +6,7 @@
 //   4. records the audit result on the Convex dashboard.
 // Any failing gate fails the build, so Vercel never promotes it.
 import { execFileSync, execSync } from "node:child_process";
-import { getEnv, productionIssues } from "../lib/env";
+import { getEnv, productionIssues, productionWarnings } from "../lib/env";
 
 const run = (cmd: string) => {
   console.log(`\n$ ${cmd}`);
@@ -14,6 +14,8 @@ const run = (cmd: string) => {
 };
 
 const env = getEnv(); // throws on invalid configuration
+for (const warning of productionWarnings(env)) console.warn(`warning: ${warning}`);
+
 if (process.env.VERCEL_ENV === "production") {
   const issues = productionIssues(env);
   if (issues.length) {
