@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { json, readJson } from "@/lib/http";
+import { guardBody, json, readJson } from "@/lib/http";
 import { SESSION_COOKIE } from "@/lib/auth/sessions";
 import { sessionFrom } from "@/lib/workspace/http";
 import { getStore, safeStoreDetail } from "@/lib/workspace/store";
@@ -11,6 +11,12 @@ export const dynamic = "force-dynamic";
  * sign-in history, mail metadata, the activity log and the copilot state.
  */
 export async function DELETE(req: NextRequest) {
+  // Same guard order as every other mutating route: size cap, then inspection.
+  const parsed = await readJson(req);
+  if (!parsed.ok) return parsed.res;
+  const blocked = await guardBody(req, "/api/account", parsed.data);
+  if (blocked) return blocked;
+
   const session = await sessionFrom(req);
   if (!session) return json({ ok: false, error: "Sign in before deleting an account." }, 401);
 
