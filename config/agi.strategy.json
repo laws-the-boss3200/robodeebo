@@ -1,0 +1,156 @@
+{
+  "version": "1.0.0",
+  "updated": "2026-11-12",
+  "purpose": "The only file an operator edits to change what Robo Deebo watches, when it alerts, where alerts go, and what it sells. Code reads it; nothing else hard-codes these values.",
+  "directives": [
+    "Watch the smallest set of signals that precede money leaving an account: what got held, what got blocked, and whether the same entity is suddenly being talked about everywhere.",
+    "Never page a human for something a rule already handled. A hold that stayed held is a success, not an alert.",
+    "Every alert must name the metric, the threshold it crossed, the current value, and the single next action.",
+    "Escalate only when a critical rule holds after its escalation window; otherwise stay quiet until the digest.",
+    "Spend on data only where a paid insight changes a decision. If a metric has no rule attached, it does not belong in the watchlist.",
+    "Keep the free tier generous enough to create habit, and price the tier that removes a real cost (multi-mailbox, retained history, API access)."
+  ],
+  "monitoring": {
+    "cadenceMinutes": 60,
+    "timezone": "America/Los_Angeles",
+    "quietHours": { "start": "22:00", "end": "07:00" },
+    "readings": [
+      { "key": "held_messages", "label": "Messages held for review", "unit": "count", "source": "internal" },
+      { "key": "held_over_24h", "label": "Messages held more than 24 hours", "unit": "count", "source": "internal" },
+      { "key": "blocked_requests", "label": "Hostile requests blocked", "unit": "count", "source": "internal" },
+      { "key": "new_breaches", "label": "New breach findings", "unit": "count", "source": "internal" },
+      { "key": "entity_traffic_index", "label": "Entity web-traffic index", "unit": "index", "source": "carbonarc" },
+      { "key": "entity_app_downloads", "label": "Entity app downloads", "unit": "count", "source": "carbonarc" }
+    ],
+    "watchlist": [
+      {
+        "id": "self",
+        "label": "Robo Deebo",
+        "representation": "company",
+        "insightIds": [],
+        "insightSearch": "website traffic",
+        "why": "Baseline for our own demand signal; a sudden drop is a distribution failure before it is a revenue failure.",
+        "enabled": true
+      },
+      {
+        "id": "watchlist-template",
+        "label": "Replace with a customer-named brand",
+        "representation": "company",
+        "insightIds": [],
+        "insightSearch": "app downloads",
+        "why": "Template entry. Paid monitoring watches the brands a customer names; keep empty targets out of production.",
+        "enabled": false
+      }
+    ]
+  },
+  "alerting": {
+    "maxAlertsPerHour": 6,
+    "rules": [
+      {
+        "id": "hold-backlog",
+        "metric": "held_messages",
+        "comparator": "gte",
+        "threshold": 5,
+        "severity": "warn",
+        "route": "owner-email",
+        "window": "1h",
+        "dedupeMinutes": 120,
+        "enabled": true,
+        "note": "A growing hold pile means the reviewer is the bottleneck, not the filter."
+      },
+      {
+        "id": "hold-aged-out",
+        "metric": "held_over_24h",
+        "comparator": "gte",
+        "threshold": 1,
+        "severity": "critical",
+        "route": "owner-email",
+        "window": "24h",
+        "dedupeMinutes": 720,
+        "escalateAfterMinutes": 120,
+        "enabled": true,
+        "note": "Anything untouched for a day is a decision nobody made. This is the one rule allowed to break quiet hours."
+      },
+      {
+        "id": "attack-surge",
+        "metric": "blocked_requests",
+        "comparator": "gte",
+        "threshold": 50,
+        "severity": "warn",
+        "route": "ops-webhook",
+        "window": "1h",
+        "dedupeMinutes": 60,
+        "enabled": true,
+        "note": "Volume, not a single block, is what changes infrastructure decisions."
+      },
+      {
+        "id": "new-breach",
+        "metric": "new_breaches",
+        "comparator": "gte",
+        "threshold": 1,
+        "severity": "critical",
+        "route": "ops-webhook",
+        "window": "24h",
+        "dedupeMinutes": 1440,
+        "enabled": true,
+        "note": "A new credential in a public breach is an immediate rotation task."
+      },
+      {
+        "id": "demand-collapse",
+        "metric": "entity_traffic_index",
+        "comparator": "lt",
+        "threshold": 40,
+        "severity": "warn",
+        "route": "digest",
+        "window": "7d",
+        "dedupeMinutes": 1440,
+        "enabled": false,
+        "note": "Carbon Arc-backed. Stays disabled until insight IDs are filled in for a real watch target."
+      }
+    ]
+  },
+  "routing": {
+    "channels": [
+      { "id": "owner-email", "kind": "email", "targetEnv": "AGI_ALERT_EMAIL", "description": "Direct mail to the account owner." },
+      { "id": "ops-webhook", "kind": "webhook", "targetEnv": "AGI_ALERT_WEBHOOK_URL", "description": "POST JSON to an operations endpoint (Slack, PagerDuty, n8n)." },
+      { "id": "digest", "kind": "digest", "targetEnv": "AGI_DIGEST_EMAIL", "description": "Batched into the weekly summary instead of a live alert." }
+    ]
+  },
+  "carbonArc": {
+    "enabled": true,
+    "host": "https://api.carbonarc.co",
+    "tokenEnv": "CARBON_ARC_TOKEN",
+    "timeoutMs": 12000,
+    "cacheSeconds": 300,
+    "maxEntitiesPerInsight": 25
+  },
+  "monetization": {
+    "currency": "USD",
+    "tiers": [
+      {
+        "id": "free",
+        "name": "Watched",
+        "priceUsd": 0,
+        "cadence": "month",
+        "limit": "1 mailbox, 7-day history, no API",
+        "includes": ["Inbox verification and holds", "Link verdicts", "Security checks", "Weekly digest"]
+      },
+      {
+        "id": "pro",
+        "name": "Pro",
+        "priceUsd": 79,
+        "cadence": "month",
+        "limit": "3 mailboxes, 90-day history, 10k API calls",
+        "includes": ["Everything in Watched", "Brand monitoring watchlist", "Priority release queue", "API access"]
+      },
+      {
+        "id": "desk",
+        "name": "Desk",
+        "priceUsd": 1900,
+        "cadence": "month",
+        "limit": "Unlimited mailboxes, 1-year retention, named watch targets",
+        "includes": ["Everything in Pro", "Named-entity monitoring via Carbon Arc", "Custom alert routing", "Signed audit export"]
+      }
+    ]
+  }
+}
