@@ -3,117 +3,97 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Robo Deebo · Ecosystem Hub</title>
+  <title>Status · Robo Deebo</title>
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <style>
-    .hub { padding: 48px 0 96px; }
-    .status-pill { display:inline-block; padding:5px 10px; border-radius:6px; font-size:.72rem; font-weight:600; letter-spacing:.08em; }
+    .hub { padding: 56px 0 96px; }
+    .status-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:16px; margin-top:36px; }
+    .status-card {
+      background-color:var(--surface); background-image:var(--grain); background-size:160px 160px; background-blend-mode:soft-light;
+      border:1px solid rgba(176,141,60,.30); border-radius:var(--radius); padding:28px 24px;
+      display:flex; flex-direction:column; gap:14px; min-height:132px; justify-content:center;
+    }
+    .status-card h2 { margin:0; font-size:1.1rem; font-weight:600; letter-spacing:.02em; }
+    .status-pill { display:inline-flex; align-items:center; gap:8px; padding:8px 12px; border-radius:6px; font-size:.78rem; font-weight:600; letter-spacing:.10em; width:fit-content; }
     .status-up { background:rgba(111,181,140,.12); color:#6FB58C; border:1px solid rgba(111,181,140,.45); }
     .status-down { background:#3A0C14; color:#D2707A; border:1px solid rgba(210,112,122,.5); }
-    .status-open { background:#2E1A47; color:#C9A24B; border:1px solid rgba(176,141,60,.45); }
-    .site-card {
-      background-color:var(--surface); background-image:var(--grain); background-size:160px 160px; background-blend-mode:soft-light;
-      border:1px solid rgba(176,141,60,.30); border-radius:var(--radius); padding:24px;
-      display:flex; flex-direction:column; gap:10px;
-    }
-    .site-card h3 { margin:0; font-size:1.05rem; }
-    .site-card .meta { color:var(--text-muted); font-size:.85rem; overflow-wrap:anywhere; }
-    .site-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:16px; margin-top:32px; }
-    .backend-box {
-      background-color:var(--surface); background-image:var(--grain); background-size:160px 160px; background-blend-mode:soft-light;
-      border:1px solid rgba(176,141,60,.30); border-radius:var(--radius); padding:24px; margin-top:32px;
-    }
-    .backend-box h3 { margin-top:0; }
-    .code { font-family:"JetBrains Mono",monospace; font-size:.8rem; background:var(--bg); padding:12px; border-radius:8px; overflow:auto; border:1px solid var(--border); white-space:pre; color:var(--text); }
-    .conn { display:flex; gap:10px; flex-wrap:wrap; margin-top:18px; }
-    .site-card .btn { min-height:44px; }
-    @media (max-width:620px){ .site-card, .backend-box { padding:20px; } }
+    .status-dot { width:8px; height:8px; border-radius:50%; background:currentColor; }
+    .status-note { color:var(--text-muted); font-size:.85rem; margin-top:28px; }
+    @media (max-width:620px){ .status-card { padding:22px 20px; } }
   </style>
   <link rel="canonical" href="https://www.robodeebo.online/ecosystem" />
   <meta property="og:url" content="https://www.robodeebo.online/ecosystem" />
   <meta property="og:site_name" content="Robo Deebo" />
-  <meta property="og:title" content="Robo Deebo · Ecosystem Hub" />
+  <meta property="og:title" content="Status · Robo Deebo" />
 </head>
 <body>
   <header class="nav">
-    <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 64 64" width="22" height="22"><rect x="8" y="14" width="48" height="40" rx="13" fill="#3d4354"/><rect x="4" y="26" width="6" height="14" rx="3" fill="#2f3542"/><rect x="54" y="26" width="6" height="14" rx="3" fill="#2f3542"/><rect x="30" y="4" width="4" height="10" rx="2" fill="#2f3542"/><circle cx="32" cy="6" r="4" fill="#B08D3C"/><rect x="15" y="24" width="34" height="14" rx="7" fill="#0b0d12"/><circle cx="24.5" cy="31" r="3.2" fill="#B08D3C"/><circle cx="39.5" cy="31" r="3.2" fill="#B08D3C"/><rect x="24" y="44" width="16" height="3" rx="1.5" fill="#2a2e3a"/></svg></span><span class="brand-name">ROBO DEEBO</span></a>
-    <nav class="nav-links">
-      <a href="index.html">Front door</a>
+    <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 64 64" width="22" height="22"><rect x="8" y="14" width="48" height="40" rx="13" fill="#3d4354"/><rect x="4" y="26" width="6" height="14" rx="3" fill="#2f3542"/><rect x="54" y="26" width="6" height="14" rx="3" fill="#2f3542"/><rect x="30" y="4" width="4" height="10" rx="2" fill="#2f3542"/><circle cx="32" cy="6" r="4" fill="#B08D3C"/><rect x="15" y="24" width="34" height="14" rx="7" fill="#0b0d12"/><circle cx="24.5" cy="31" r="3.2" fill="#B08D3C"/><circle cx="39.5" cy="31" r="3.2" fill="#B08D3C"/><rect x="24" y="44" width="16" height="3" rx="1.5" fill="#2a2e3a"/></svg></span><span class="brand-name">ROBO DEEBO</span></a>
+    <nav class="nav-links" aria-label="Main">
+      <a href="/">Home</a>
+      <a href="/threat-engine">Threat engine</a>
+      <a href="/ecosystem" class="active">Ecosystem</a>
       <a href="/dashboard">Dashboard</a>
-      <a href="ecosystem.html" class="active">Ecosystem</a>
+      <a href="/login">Log in</a>
+      <a href="/signup">Sign up</a>
     </nav>
-    <div style="display:flex;gap:10px;align-items:center">
-      <a class="btn btn-ghost" href="/login">Log in</a>
-      <a class="btn btn-primary" href="/signup">Create account</a>
-    </div>
   </header>
 
   <main class="hub">
     <div class="wrap">
-      <p class="eyebrow">ECOSYSTEM HUB</p>
-      <h1>One front door, every Robo Deebo surface.</h1>
-      <p class="section-lead">The marketing site, the inbox workspace and the monitored surfaces — aggregated and linked from a single resilient control plane.</p>
+      <p class="eyebrow">STATUS</p>
+      <h1>Is Robo Deebo up?</h1>
+      <p class="section-lead">The three parts of the service, checked live. This page refreshes itself.</p>
 
-      <div id="status" class="site-grid">
-        <p class="muted">Loading status…</p>
+      <div id="status" class="status-grid" role="status" aria-live="polite">
+        <div class="status-card"><h2>Website</h2><span class="status-pill status-down"><span class="status-dot"></span>CHECKING</span></div>
+        <div class="status-card"><h2>Server</h2><span class="status-pill status-down"><span class="status-dot"></span>CHECKING</span></div>
+        <div class="status-card"><h2>Assistant</h2><span class="status-pill status-down"><span class="status-dot"></span>CHECKING</span></div>
       </div>
 
-      <div class="backend-box">
-        <h3>How the fusion works</h3>
-        <p class="section-lead">The orchestrator runs health checks against every site with retries and a circuit breaker, exposes a unified <code>/api/status</code>, and proxies optional agent calls (CREAO, OpenCode, AlphaSignal). It degrades gracefully when a backend is down.</p>
-        <div class="code"># local dev
-npm install
-npm run dev
-# local site + orchestrator: http://127.0.0.1:4097
-# production status:  /api/status</div>
-        <div class="conn">
-          <a class="btn btn-secondary" href="/api/status" target="_blank" rel="noopener">Open status API</a>
-          <a class="btn btn-secondary" href="/health" target="_blank" rel="noopener">Orchestrator health</a>
-        </div>
-      </div>
+      <p class="status-note" id="note">Checking now…</p>
     </div>
   </main>
 
   <script>
-    const BASE = window.location.origin;
+    const PARTS = [
+      { key: 'robodeebo-front', label: 'Website' },
+      { key: 'robodeebo-vercel', label: 'Server' },
+      { key: 'robodeebo-copilot', label: 'Assistant' }
+    ];
     const statusEl = document.getElementById('status');
-    const LAST_UP_KEY = 'deebo.ecosystem.lastUp';
-    function lastUpMap(){ try { return JSON.parse(localStorage.getItem(LAST_UP_KEY) || '{}'); } catch(e){ return {}; } }
-    function rememberUp(key){ try { const m = lastUpMap(); m[key] = Date.now(); localStorage.setItem(LAST_UP_KEY, JSON.stringify(m)); } catch(e){} }
-    function ago(ts){ if(!ts) return null; const s = Math.max(0, Math.round((Date.now()-ts)/1000));
-      if (s < 60) return s + 's ago'; if (s < 3600) return Math.floor(s/60) + 'm ago';
-      if (s < 86400) return Math.floor(s/3600) + 'h ago'; return Math.floor(s/86400) + 'd ago'; }
-    function pill(s){ if(s==='up')return'<span class="status-pill status-up">UP</span>';
-      if(s==='circuit-open')return'<span class="status-pill status-open">RETRYING</span>';
-      return'<span class="status-pill status-down">OFFLINE</span>'; }
-    function card(s){
-      const up = s.status === 'up';
-      if (up) rememberUp(s.key);
-      const seen = ago(Math.max(s.lastUpAt || 0, lastUpMap()[s.key] || 0));
-      return `<div class="site-card">
-        <h3>${s.name}</h3>
-        <div class="meta">${s.url}</div>
-        <div>${pill(s.status)} ${s.latencyMs?'<span class="meta"> · '+s.latencyMs+'ms</span>':''}</div>
-        ${s.httpStatus?'<div class="meta">HTTP '+s.httpStatus+'</div>':''}
-        ${up ? '' : `<div class="meta">Offline, retrying automatically. ${seen ? 'Last seen up ' + seen + '.' : 'Not seen up yet.'}</div>`}
-        ${up ? '' : '<div style="margin-top:6px"><button type="button" class="btn btn-secondary" data-retry="1">Retry now</button></div>'}
-        <div style="margin-top:6px"><a class="btn btn-secondary" href="${s.url}" target="_blank" rel="noopener">Visit</a></div>
-      </div>`;
+    const noteEl = document.getElementById('note');
+
+    function card(label, up) {
+      const cls = up ? 'status-up' : 'status-down';
+      const word = up ? 'UP' : 'DOWN';
+      return `<div class="status-card"><h2>${label}</h2><span class="status-pill ${cls}"><span class="status-dot"></span>${word}</span></div>`;
     }
-    async function load(force){
+
+    function render(sites) {
+      statusEl.innerHTML = PARTS.map(p => {
+        const site = sites.find(s => s.key === p.key);
+        return card(p.label, Boolean(site && site.status === 'up'));
+      }).join('');
+    }
+
+    async function load() {
       try {
-        const r = await fetch(BASE+'/api/status'+(force?'?refresh=1':''), { cache: 'no-store' });
+        const r = await fetch('/api/status', { cache: 'no-store' });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
         const d = await r.json();
-        statusEl.innerHTML = d.sites.map(card).join('');
-        statusEl.querySelectorAll('button[data-retry]').forEach(b => b.addEventListener('click', () => load(true)));
-      } catch(e){
-        statusEl.innerHTML = '<p class="muted">Status check did not answer. Retrying automatically in a moment…</p>';
-        setTimeout(load, 4000);
+        render(Array.isArray(d.sites) ? d.sites : []);
+        noteEl.textContent = 'Updated ' + new Date().toLocaleTimeString() + '. Checks run every 15 seconds.';
+      } catch (e) {
+        render([]);
+        noteEl.textContent = 'The status check did not answer. Retrying in a few seconds.';
       }
     }
-    load(); setInterval(load, 15000);
+
+    load();
+    setInterval(load, 15000);
   </script>
 </body>
 </html>

@@ -19,17 +19,18 @@
 </head>
 <body>
   <header class="nav">
-    <a class="brand" href="index.html">
+    <a class="brand" href="/">
       <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 64 64" width="22" height="22"><rect x="8" y="14" width="48" height="40" rx="13" fill="#3d4354"/><rect x="4" y="26" width="6" height="14" rx="3" fill="#2f3542"/><rect x="54" y="26" width="6" height="14" rx="3" fill="#2f3542"/><rect x="30" y="4" width="4" height="10" rx="2" fill="#2f3542"/><circle cx="32" cy="6" r="4" fill="#B08D3C"/><rect x="15" y="24" width="34" height="14" rx="7" fill="#0b0d12"/><circle cx="24.5" cy="31" r="3.2" fill="#B08D3C"/><circle cx="39.5" cy="31" r="3.2" fill="#B08D3C"/><rect x="24" y="44" width="16" height="3" rx="1.5" fill="#2a2e3a"/></svg></span>
       <span class="brand-name">ROBO DEEBO</span>
     </a>
-    <nav class="nav-links">
-      <a href="index.html">Home</a>
-      <a href="ecosystem.html">Ecosystem</a>
+    <nav class="nav-links" aria-label="Main">
+      <a href="/">Home</a>
+      <a href="/threat-engine" class="active">Threat engine</a>
+      <a href="/ecosystem">Ecosystem</a>
       <a href="/dashboard">Dashboard</a>
-      <a href="privacy.html">Privacy</a>
+      <a href="/login">Log in</a>
+      <a href="/signup">Sign up</a>
     </nav>
-    <a class="btn btn-ghost" href="/login">Log in</a>
   </header>
 
   <main class="section">
@@ -68,7 +69,7 @@
       <h2>Sign-ins</h2>
       <ul>
         <li>Every attempt runs through a velocity check: failures, total attempts and distinct networks in a 15-minute window.</li>
-        <li>A device that has never signed in for the account is blocked rather than trusted.</li>
+        <li>A new device must confirm by email before it gets access.</li>
         <li>An attempt that fails the check revokes every live session for the account.</li>
       </ul>
 
@@ -86,7 +87,7 @@
       <h2>The request firewall</h2>
       <p>Separately from mail, every HTTP request to this site passes through the edge firewall: a token-bucket rate limit, payload inspection across 28 signature families (SQL injection, XSS, traversal, command injection, SSRF, prototype pollution, template injection, NoSQL, LDAP, XXE, Log4Shell), and a CSP/HSTS baseline on every response. Attacked payloads are recorded on the <a href="/dashboard">dashboard</a>.</p>
 
-      <p class="muted" style="margin-top:32px"><a href="index.html">← Back to Robo Deebo</a></p>
+      <p class="muted" style="margin-top:32px"><a href="/">← Back to Robo Deebo</a></p>
     </div>
   </main>
 

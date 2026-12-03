@@ -5,7 +5,10 @@
 import type { IncomingMessage } from "./types";
 import { isDoctypeUrl } from "./urls";
 
-export const GMAIL_SCOPES = ["https://www.googleapis.com/auth/gmail.readonly", "openid", "email"];
+export const GMAIL_READONLY = "https://www.googleapis.com/auth/gmail.readonly";
+/** Sign-in asks for identity only; Gmail read access is a separate, explicit step. */
+export const LOGIN_SCOPES = ["openid", "email"];
+export const GMAIL_SCOPES = [GMAIL_READONLY, "openid", "email"];
 export const AUTHORIZE_ENDPOINT = "https://accounts.google.com/o/oauth2/v2/auth";
 export const TOKEN_ENDPOINT = "https://oauth2.googleapis.com/token";
 export const REVOKE_ENDPOINT = "https://oauth2.googleapis.com/revoke";
@@ -47,15 +50,32 @@ export async function createPkce(): Promise<{ verifier: string; challenge: strin
   return { verifier, challenge: b64url(new Uint8Array(digest)) };
 }
 
-export function buildAuthUrl(config: GmailConfig, params: { state: string; codeChallenge: string; loginHint?: string }): string {
+export interface AuthUrlOptions {
+  state: string;
+  codeChallenge: string;
+  loginHint?: string;
+  /** Defaults to the read-only Gmail scopes; sign-in passes LOGIN_SCOPES. */
+  scopes?: string[];
+  /** "online" omits access_type, which is what a login-only consent needs. */
+  accessType?: "offline" | "online";
+  /** false omits the prompt parameter entirely (no forced consent screen). */
+  prompt?: "consent" | "select_account" | false;
+  includeGrantedScopes?: boolean;
+}
+
+export function buildAuthUrl(config: GmailConfig, params: AuthUrlOptions): string {
+  const scopes = params.scopes ?? GMAIL_SCOPES;
+  const prompt = params.prompt ?? "consent";
+  const accessType = params.accessType ?? (scopes.includes(GMAIL_READONLY) ? "offline" : "online");
+  const includeGranted = params.includeGrantedScopes ?? scopes.includes(GMAIL_READONLY);
   const url = new URL(AUTHORIZE_ENDPOINT);
   url.searchParams.set("client_id", config.clientId);
   url.searchParams.set("redirect_uri", config.redirectUri);
   url.searchParams.set("response_type", "code");
-  url.searchParams.set("scope", GMAIL_SCOPES.join(" "));
-  url.searchParams.set("access_type", "offline");
-  url.searchParams.set("prompt", "consent");
-  url.searchParams.set("include_granted_scopes", "true");
+  url.searchParams.set("scope", scopes.join(" "));
+  if (accessType === "offline") url.searchParams.set("access_type", "offline");
+  if (prompt) url.searchParams.set("prompt", prompt);
+  if (includeGranted) url.searchParams.set("include_granted_scopes", "true");
   url.searchParams.set("state", params.state);
   url.searchParams.set("code_challenge", params.codeChallenge);
   url.searchParams.set("code_challenge_method", "S256");
@@ -115,7 +135,9 @@ export async function exchangeCode(config: GmailConfig, code: string, codeVerifi
     accessToken,
     refreshToken: typeof json.refresh_token === "string" ? json.refresh_token : null,
     expiresAt: Date.now() + Number(json.expires_in ?? 3600) * 1000,
-    scope: String(json.scope ?? GMAIL_SCOPES.join(" ")),
+    // Trust only the scope Google reports. Defaulting to the Gmail scopes here
+    // would make a login-only consent look like a mailbox connection.
+    scope: String(json.scope ?? ""),
     email: emailFromIdToken(typeof json.id_token === "string" ? json.id_token : undefined, config.clientId) ?? "",
   };
 }

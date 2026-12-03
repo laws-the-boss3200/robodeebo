@@ -27,7 +27,7 @@ function idToken(email: string): string {
 }
 
 /** Google's token endpoint and Gmail list, stubbed. No network leaves the process. */
-function stubGoogle(email: string) {
+function stubGoogle(email: string, scope = "openid email") {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL) => {
@@ -38,7 +38,7 @@ function stubGoogle(email: string) {
             access_token: "google-access-token",
             refresh_token: "google-refresh-token",
             expires_in: 3600,
-            scope: "https://www.googleapis.com/auth/gmail.readonly openid email",
+            scope,
             id_token: idToken(email),
           }),
           { status: 200, headers: { "content-type": "application/json" } },
@@ -122,14 +122,17 @@ describe("GET /api/auth/google", () => {
     expect(location!.searchParams.get("response_type")).toBe("code");
     expect(location!.searchParams.get("code_challenge_method")).toBe("S256");
     expect(location!.searchParams.get("code_challenge")!.length).toBeGreaterThan(20);
-    expect(location!.searchParams.get("scope")).toContain("gmail.readonly");
+    expect(location!.searchParams.get("scope")).toBe("openid email");
+    expect(location!.searchParams.get("prompt")).toBeNull();
+    expect(location!.searchParams.get("access_type")).toBeNull();
+    expect(location!.searchParams.get("include_granted_scopes")).toBeNull();
     expect((await verifyStateFull(state))?.intent).toBe("login");
     expect(oauth).toBeTruthy();
   });
 });
 
 describe("Google login through /api/mail/callback", () => {
-  it("creates the account, opens a session and attaches the mailbox", async () => {
+  it("creates the account, opens a session and does not attach a mailbox", async () => {
     stubGoogle("new.person@example.com");
     const { state, oauth } = await startLogin();
     const res = await callbackGET(callbackRequest(state, oauth));
@@ -138,6 +141,7 @@ describe("Google login through /api/mail/callback", () => {
     const target = new URL(res.headers.get("location")!);
     expect(target.pathname).toBe("/dashboard");
     expect(target.searchParams.get("google")).toBe("connected");
+    expect(target.searchParams.get("mail")).toBeNull();
 
     const cookies = cookiesOf(res);
     expect(cookies.deebo_session).toBeTruthy();
@@ -149,14 +153,31 @@ describe("Google login through /api/mail/callback", () => {
     expect(body.signedIn).toBe(true);
     expect(body.account.email).toBe("new.person@example.com");
 
-    const mailbox = await getStore().mailAccountForUser(body.account.id);
-    expect(mailbox?.provider).toBe("gmail");
-    expect(mailbox?.email).toBe("new.person@example.com");
-    expect(mailbox?.sealedRefresh).not.toContain("google-refresh-token");
+    // A sign-in consent must never leave a mailbox attached.
+    expect(await getStore().mailAccountForUser(body.account.id)).toBeNull();
 
     const actions = (await getStore().activityForUser(body.account.id)).map((row) => row.action);
     expect(actions).toContain("signin.google");
     expect(actions).toContain("account.created");
+    expect(actions).not.toContain("mail.connected");
+  });
+
+  it("attaches the mailbox only when the returned scope includes gmail.readonly", async () => {
+    stubGoogle("connect.person@example.com", "https://www.googleapis.com/auth/gmail.readonly openid email");
+    const { state, oauth } = await startLogin("198.51.100.64");
+    const res = await callbackGET(callbackRequest(state, oauth));
+
+    const target = new URL(res.headers.get("location")!);
+    expect(target.pathname).toBe("/dashboard");
+    expect(target.searchParams.get("mail")).toBe("connected");
+
+    const cookies = cookiesOf(res);
+    const body = (await (await sessionGET(sessionRequest(cookies))).json()) as { account: { id: string; email: string } };
+    const mailbox = await getStore().mailAccountForUser(body.account.id);
+    expect(mailbox?.provider).toBe("gmail");
+    expect(mailbox?.email).toBe("connect.person@example.com");
+    expect(mailbox?.sealedRefresh).not.toContain("google-refresh-token");
+    expect((await getStore().activityForUser(body.account.id)).map((row) => row.action)).toContain("mail.connected");
   });
 
   it("reuses an existing account instead of creating a second one", async () => {

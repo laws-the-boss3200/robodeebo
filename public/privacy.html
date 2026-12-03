@@ -19,24 +19,25 @@
 </head>
 <body>
   <header class="nav">
-    <a class="brand" href="index.html">
+    <a class="brand" href="/">
       <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 64 64" width="22" height="22"><rect x="8" y="14" width="48" height="40" rx="13" fill="#3d4354"/><rect x="4" y="26" width="6" height="14" rx="3" fill="#2f3542"/><rect x="54" y="26" width="6" height="14" rx="3" fill="#2f3542"/><rect x="30" y="4" width="4" height="10" rx="2" fill="#2f3542"/><circle cx="32" cy="6" r="4" fill="#B08D3C"/><rect x="15" y="24" width="34" height="14" rx="7" fill="#0b0d12"/><circle cx="24.5" cy="31" r="3.2" fill="#B08D3C"/><circle cx="39.5" cy="31" r="3.2" fill="#B08D3C"/><rect x="24" y="44" width="16" height="3" rx="1.5" fill="#2a2e3a"/></svg></span>
       <span class="brand-name">ROBO DEEBO</span>
     </a>
-    <nav class="nav-links">
-      <a href="index.html">Home</a>
-      <a href="ecosystem.html">Ecosystem</a>
+    <nav class="nav-links" aria-label="Main">
+      <a href="/">Home</a>
       <a href="/threat-engine">Threat engine</a>
+      <a href="/ecosystem">Ecosystem</a>
       <a href="/dashboard">Dashboard</a>
+      <a href="/login">Log in</a>
+      <a href="/signup">Sign up</a>
     </nav>
-    <a class="btn btn-ghost" href="/login">Log in</a>
   </header>
 
   <main class="section" id="top">
     <div class="wrap narrow">
       <p class="eyebrow">LEGAL</p>
       <h1>Privacy Policy</h1>
-      <p class="section-lead">Last updated: November 2, 2026</p>
+      <p class="section-lead">Last updated: December 3, 2026</p>
 
       <p>Robo Deebo reads incoming mail so it can flag phishing, impersonation and malicious links. This policy explains exactly what is stored, how long it is kept, and how to remove it.</p>
 
@@ -45,7 +46,7 @@
         <li><strong>Account details:</strong> your name, email address and password hash. Passwords are hashed with PBKDF2-SHA256; we never store the password itself.</li>
         <li><strong>Mail metadata:</strong> for scanned messages, the sender name and address, subject line, a snippet of up to 280 characters, the header authentication results, the links found, and the verdict. Message bodies, attachments and full HTML are not stored.</li>
         <li><strong>Sign-in records:</strong> the network fingerprint (a salted hash of the IP address, never the raw address), the device you used, and whether the attempt succeeded.</li>
-        <li><strong>Activity log:</strong> an append-only record of scans, released messages, revoked sessions and connection changes.</li>
+        <li><strong>Activity log:</strong> a record of scans, released messages, revoked sessions and connection changes. Your activity log can't be edited. Entries are kept for 7 days, then deleted.</li>
       </ul>
 
       <h2>Mail access</h2>
@@ -79,7 +80,7 @@
       <h2>Contact</h2>
       <p>Email <a href="mailto:iam3two@gmail.com">iam3two@gmail.com</a> to ask about this policy or to request deletion.</p>
 
-      <p class="muted" style="margin-top:32px"><a href="index.html">← Back to Robo Deebo</a></p>
+      <p class="muted" style="margin-top:32px"><a href="/">← Back to Robo Deebo</a></p>
     </div>
   </main>
 

@@ -27,22 +27,18 @@
 <body>
   <!-- NAV -->
   <header class="nav">
-    <a class="brand" href="#top">
+    <a class="brand" href="/">
       <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 64 64" width="22" height="22"><rect x="8" y="14" width="48" height="40" rx="13" fill="#3d4354"/><rect x="4" y="26" width="6" height="14" rx="3" fill="#2f3542"/><rect x="54" y="26" width="6" height="14" rx="3" fill="#2f3542"/><rect x="30" y="4" width="4" height="10" rx="2" fill="#2f3542"/><circle cx="32" cy="6" r="4" fill="#B08D3C"/><rect x="15" y="24" width="34" height="14" rx="7" fill="#0A0A0B"/><circle cx="24.5" cy="31" r="3.2" fill="#B08D3C"/><circle cx="39.5" cy="31" r="3.2" fill="#B08D3C"/><rect x="24" y="44" width="16" height="3" rx="1.5" fill="#2a2e3a"/></svg></span>
       <span class="brand-name">ROBO DEEBO</span>
     </a>
     <nav class="nav-links" aria-label="Main">
-      <a href="#how">How it works</a>
-      <a href="#threat">Link verdicts</a>
+      <a href="/" class="active">Home</a>
       <a href="/threat-engine">Threat engine</a>
-      <a href="ecosystem.html">Ecosystem</a>
+      <a href="/ecosystem">Ecosystem</a>
       <a href="/dashboard">Dashboard</a>
-      <a href="#faq">FAQ</a>
+      <a href="/login">Log in</a>
+      <a href="/signup">Sign up</a>
     </nav>
-    <div style="display:flex;gap:10px;align-items:center">
-      <a class="btn btn-ghost" href="/login">Log in</a>
-      <a class="btn btn-primary" href="/signup">Create account</a>
-    </div>
   </header>
 
   <main id="top">
@@ -104,7 +100,7 @@
       <div class="wrap">
         <p class="eyebrow">DOOR POLICY</p>
         <h2>Four things don't get past the door</h2>
-        <p class="section-lead">Most of what goes wrong in an inbox walks in through one of four doors. Deebo stands on all four, all the time, instead of checking when you remember to look.</p>
+        <p class="section-lead">Most of what goes wrong in an inbox walks in through one of four doors. Deebo stands on all four.</p>
         <div class="cards four">
           <article class="card policy">
             <span class="policy-num">01</span>
@@ -183,7 +179,7 @@
           <li>
             <span class="step-num">01</span>
             <h3>Deebo reads it</h3>
-            <p>Mail is scanned as soon as Deebo picks it up — on connect, on every dashboard load, and whenever you ask — for impersonation, sign-in anomalies and links that don't belong. The message body is read for the scan and then discarded.</p>
+            <p>Deebo scans your mail when you connect, every time you open the dashboard, and whenever you ask. It checks for impersonation, sign-in anomalies and links that don't belong; the message body is read for the scan and then discarded.</p>
           </li>
           <li>
             <span class="step-num">02</span>
@@ -198,7 +194,7 @@
           <li>
             <span class="step-num">04</span>
             <h3>It acts, and logs it</h3>
-            <p>Anything Deebo can't verify is quarantined rather than delivered. Releasing it takes a typed sign-off in the terminal. The action and the sign-off are written to the append-only log.</p>
+            <p>Anything Deebo can't verify is quarantined rather than delivered. Releasing it takes a typed sign-off in the terminal. The action and the sign-off are written to the activity log.</p>
           </li>
         </ol>
       </div>
@@ -243,7 +239,7 @@
           </div>
           <div class="feature">
             <span class="ficon" aria-hidden="true"></span>
-            <div><h3>Append-only log</h3><p>Every scan, released message, revoked session and Gmail connection goes into an append-only activity log: what ran, when, and what it touched. Nothing can be quietly edited out afterwards.</p></div>
+            <div><h3>Activity log</h3><p>Every scan, released message, revoked session and Gmail connection goes into the activity log: what ran, when, and what it touched. Your activity log can't be edited. Entries are kept for 7 days, then deleted.</p></div>
           </div>
           <div class="feature">
             <span class="ficon" aria-hidden="true"></span>
@@ -303,7 +299,7 @@
           </details>
           <details>
             <summary>What does Deebo actually watch?</summary>
-            <p>Incoming mail, for three things: phishing and impersonation attempts, sign-in activity that doesn't fit your pattern, and links that don't belong. It runs whenever Deebo checks your mail, so you are not relying on remembering to look.</p>
+            <p>Incoming mail, for four things: phishing attempts, suspicious sign-ins, malicious links and spoofed senders. Deebo scans your mail when you connect, every time you open the dashboard, and whenever you ask.</p>
           </details>
           <details>
             <summary>How does a link earn its label?</summary>
@@ -340,7 +336,7 @@
           <span class="brand-name">ROBO DEEBO</span>
         </div>
         <p class="muted">Get in touch: <a href="mailto:iam3two@gmail.com">iam3two@gmail.com</a></p>
-        <p class="footer-tag" aria-hidden="true">open all night</p>
+        <p class="footer-tag" aria-hidden="true">on watch</p>
       </div>
       <div>
         <p class="footer-head">Product</p>
@@ -354,7 +350,7 @@
         <a href="/signup">Create account</a>
         <a href="/login">Log in</a>
         <a href="/privacy">Privacy Policy</a>
-        <a href="ecosystem.html">Ecosystem</a>
+        <a href="/ecosystem">Ecosystem</a>
       </div>
     </div>
     <div class="wrap footer-bottom">

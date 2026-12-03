@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { json } from "@/lib/http";
 import { RATE_LIMITS } from "@/lib/security/traffic";
 import { limit } from "@/lib/mesh";
-import { buildAuthUrl, createPkce, gmailConfigStatus } from "@/lib/mail/gmail";
+import { LOGIN_SCOPES, buildAuthUrl, createPkce, gmailConfigStatus } from "@/lib/mail/gmail";
 import { sealToken } from "@/lib/mail/tokens";
 import { signLoginState } from "@/lib/workspace/oauthstate";
 import { ipKeyOf, oauthCookie } from "@/lib/workspace/http";
@@ -11,9 +11,10 @@ import { ipKeyOf, oauthCookie } from "@/lib/workspace/http";
 export const dynamic = "force-dynamic";
 
 /**
- * Start "Sign in with Google". Uses the same OAuth client, scopes and redirect
- * URI as the Gmail connection, so one consent both opens the session and
- * attaches the read-only mailbox. Fails closed when Google is unconfigured.
+ * Start "Sign in with Google". Requests identity only (openid, email) on the
+ * shared OAuth client: no Gmail access, no forced consent screen. Reading mail is
+ * a separate step the signed-in account takes from the dashboard. Fails closed
+ * when Google is unconfigured.
  */
 export async function GET(req: NextRequest) {
   const { config, missing } = gmailConfigStatus();
@@ -35,7 +36,14 @@ export async function GET(req: NextRequest) {
   const state = await signLoginState();
   const pkce = await createPkce();
   const sealed = await sealToken(JSON.stringify({ verifier: pkce.verifier, state }));
-  const url = buildAuthUrl(config, { state, codeChallenge: pkce.challenge });
+  const url = buildAuthUrl(config, {
+    state,
+    codeChallenge: pkce.challenge,
+    scopes: LOGIN_SCOPES,
+    accessType: "online",
+    prompt: false,
+    includeGrantedScopes: false,
+  });
 
   return oauthCookie(NextResponse.redirect(url, 303), sealed);
 }

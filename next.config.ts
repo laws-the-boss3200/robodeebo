@@ -17,7 +17,15 @@ const nextConfig: NextConfig = {
     };
   },
   async redirects() {
-    return [{ source: "/dashboard.html", destination: "/dashboard", permanent: true }];
+    // The clean path is the only address that should ever be linked or shared.
+    // Old .html URLs keep working, permanently redirected, so nothing 404s.
+    return [
+      { source: "/index.html", destination: "/", statusCode: 301 },
+      { source: "/ecosystem.html", destination: "/ecosystem", statusCode: 301 },
+      { source: "/privacy.html", destination: "/privacy", statusCode: 301 },
+      { source: "/threat-engine.html", destination: "/threat-engine", statusCode: 301 },
+      { source: "/dashboard.html", destination: "/dashboard", statusCode: 301 },
+    ];
   },
 };
 

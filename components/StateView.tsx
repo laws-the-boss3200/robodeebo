@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { SecurityState } from "@/lib/security/state";
+import { auditIsStale, postureLabel, type SecurityState } from "@/lib/security/state";
 import Probe from "./Probe";
 
 const POSTURE = {
@@ -70,6 +70,13 @@ export default function StateView({ state, transport, error, embedded = false }:
   useEffect(() => { const id = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(id); }, []);
 
   const p = POSTURE[state?.posture ?? "unverified"];
+  // "No traffic yet" and "Audit out of date" are not reassurance, so they never
+  // borrow the green SECURE treatment.
+  const label = state ? postureLabel(state, now) : null;
+  const headline = label === "No traffic yet" || label === "Audit out of date"
+    ? { label, tone: "text-dim border-gold/25 bg-panel", dot: "bg-dim" }
+    : { label: p.label, tone: p.tone, dot: p.dot };
+  const auditStale = Boolean(state?.audit) && auditIsStale(state?.audit ?? null, now);
   const maxBar = Math.max(1, ...(state?.timeline ?? []).map((t) => t.allow + t.flag + t.block));
 
   return (
@@ -91,12 +98,12 @@ export default function StateView({ state, transport, error, embedded = false }:
       )}
 
       <main className={embedded ? "space-y-6" : "mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6"}>
-        <section className={`flex flex-col gap-4 rounded-xl border p-6 sm:flex-row sm:items-center sm:justify-between ${p.tone}`} aria-live="polite">
+        <section className={`flex flex-col gap-4 rounded-xl border p-6 sm:flex-row sm:items-center sm:justify-between ${headline.tone}`} aria-live="polite">
           <div>
             <div className="text-xs font-semibold uppercase tracking-[0.2em] opacity-80">Verified security state</div>
             <div className="mt-1 flex items-center gap-3 text-3xl font-extrabold sm:text-4xl">
-              <span className={`inline-block h-3.5 w-3.5 animate-pulse rounded-full ${p.dot}`} />
-              {state ? p.label : "CONNECTING"}
+              <span className={`inline-block h-3.5 w-3.5 animate-pulse rounded-full ${headline.dot}`} />
+              {state ? label : "CONNECTING"}
             </div>
             <ul className="mt-2 space-y-0.5 text-sm text-ink/80">{state?.reasons.map((r) => <li key={r}>{r}</li>)}</ul>
           </div>
@@ -177,7 +184,12 @@ export default function StateView({ state, transport, error, embedded = false }:
           </div>
           <div className="min-w-0 space-y-6">
             <section className="rounded-xl border border-gold/30 bg-panel matte-panel p-5">
-            <h2 className="text-sm font-semibold uppercase tracking-wider text-dim">Build security audit</h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-sm font-semibold uppercase tracking-wider text-dim">Build security audit</h2>
+              {auditStale && (
+                <span className="rounded-md border border-danger/40 bg-wine px-2 py-0.5 font-mono text-xs text-danger">Audit out of date</span>
+              )}
+            </div>
             {state?.audit ? (
               <div className="mt-3 space-y-3">
                 <div className="flex items-center justify-between">

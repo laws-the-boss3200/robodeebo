@@ -4,6 +4,7 @@ import { POST as signupPOST } from "@/app/api/auth/signup/route";
 import { POST as loginPOST } from "@/app/api/auth/login/route";
 import { POST as logoutPOST } from "@/app/api/auth/logout/route";
 import { GET as sessionGET } from "@/app/api/auth/session/route";
+import { GET as confirmGET } from "@/app/api/auth/device/confirm/route";
 import { GET as stateGET } from "@/app/api/workspace/state/route";
 import { __resetMemoryForTests } from "@/lib/mesh";
 import { getStore } from "@/lib/workspace/store";
@@ -84,16 +85,37 @@ describe("login and sessions", () => {
     expect(res.status).toBe(401);
   });
 
-  it("blocks an unrecognised device and revokes the account's sessions", async () => {
+  it("asks an unrecognised device to confirm by email and keeps existing sessions", async () => {
     const email = `device${++counter}@example.com`;
     const first = await signUp(email);
-    // A browser with no device cookie has never been approved.
+    // A browser with no device cookie has never been confirmed.
     const res = await loginPOST(request("/api/auth/login", { email, password: "correct horse battery" }));
-    expect(res.status).toBe(403);
+    expect(res.status).toBe(202);
     const data = await res.json();
     expect(data.requiresDeviceApproval).toBe(true);
-    // The original session was revoked, so it no longer resolves.
-    expect((await sessionGET(getRequest("/api/auth/session", first.cookies))).status).toBe(401);
+    expect(data.delivered).toBe(false);
+    expect(data.transport).toBe("none");
+    expect(data.confirmUrl).toContain("/api/auth/device/confirm?token=");
+    // The password was right, so the account's existing session is untouched.
+    expect((await sessionGET(getRequest("/api/auth/session", first.cookies))).status).toBe(200);
+
+    // Following the emailed link registers the device and opens a session.
+    const confirm = await confirmGET(new NextRequest(data.confirmUrl));
+    expect(confirm.status).toBe(303);
+    const jar: Record<string, string> = {};
+    for (const raw of confirm.headers.getSetCookie()) {
+      const pair = raw.split(";")[0]!;
+      const at = pair.indexOf("=");
+      if (at > 0) jar[pair.slice(0, at)] = pair.slice(at + 1);
+    }
+    expect(jar.deebo_session || jar.deebo_device).toBeTruthy();
+    expect((await sessionGET(getRequest("/api/auth/session", jar))).status).toBe(200);
+  });
+
+  it("rejects a tampered device confirmation token", async () => {
+    const res = await confirmGET(new NextRequest("https://www.robodeebo.online/api/auth/device/confirm?token=forged.token"));
+    expect(res.status).toBe(303);
+    expect(res.headers.get("location")).toContain("device=expired");
   });
 
   it("revokes sessions after repeated failures", async () => {

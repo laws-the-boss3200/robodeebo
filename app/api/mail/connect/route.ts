@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server";
 import { json } from "@/lib/http";
 import { RATE_LIMITS } from "@/lib/security/traffic";
 import { limit } from "@/lib/mesh";
-import { buildAuthUrl, createPkce } from "@/lib/mail/gmail";
+import { GMAIL_SCOPES, buildAuthUrl, createPkce } from "@/lib/mail/gmail";
 import { sealToken } from "@/lib/mail/tokens";
 import { signState } from "@/lib/workspace/oauthstate";
 import { gmailConfiguration } from "@/lib/workspace/mail";
@@ -34,7 +34,15 @@ export async function GET(req: NextRequest) {
   const state = await signState(session.account.id);
   const pkce = await createPkce();
   const sealedExchange = await sealToken(JSON.stringify({ verifier: pkce.verifier, state }));
-  const url = buildAuthUrl(config, { state, codeChallenge: pkce.challenge, loginHint: cookieValue(req, "deebo_hint") });
+  const url = buildAuthUrl(config, {
+    state,
+    codeChallenge: pkce.challenge,
+    loginHint: cookieValue(req, "deebo_hint"),
+    scopes: GMAIL_SCOPES,
+    accessType: "offline",
+    prompt: "consent",
+    includeGrantedScopes: true,
+  });
 
   return oauthCookie(NextResponse.redirect(url, 303), sealedExchange);
 }

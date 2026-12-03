@@ -31,6 +31,8 @@ export interface AuthFailure {
   status: number;
   revoked?: number;
   requiresDeviceApproval?: boolean;
+  /** Present when the device is merely unconfirmed, so the caller can email a link. */
+  accountId?: string;
 }
 export type AuthResult = AuthSuccess | AuthFailure;
 
@@ -152,11 +154,12 @@ export async function signIn(deps: AuthDeps, input: SignInInput): Promise<AuthRe
     return {
       ok: false,
       error: decision.requiresDeviceApproval
-        ? "This device has not signed in before, so the attempt was blocked and its sessions revoked."
+        ? "This device has not signed in before. Confirm it by email to continue."
         : `Sign-in blocked: ${decision.reasons[0]}`,
       status: 403,
       revoked,
       requiresDeviceApproval: decision.requiresDeviceApproval,
+      accountId: decision.requiresDeviceApproval ? account.id : undefined,
     };
   }
 

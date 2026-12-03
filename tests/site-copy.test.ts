@@ -56,7 +56,7 @@ describe("navigation and links", () => {
     const links = [...LANDING.matchAll(/href="([^"]+)"/g)].map((m) => m[1]!).filter((h) => !/^(#|mailto:|https?:)/.test(h));
     const exists = (href: string) => {
       const clean = href.replace(/\/$/, "") || "/";
-      if (clean === "/" || clean === "/dashboard" || clean === "/login" || clean === "/signup" || clean === "/threat-engine" || clean === "/privacy") return true;
+      if (clean === "/" || clean === "/dashboard" || clean === "/login" || clean === "/signup" || clean === "/threat-engine" || clean === "/privacy" || clean === "/ecosystem") return true;
       const file = clean.startsWith("/") ? `public${clean}` : `public/${clean}`;
       return existsSync(join(root, file));
     };

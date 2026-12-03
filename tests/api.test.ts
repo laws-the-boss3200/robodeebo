@@ -64,10 +64,41 @@ describe("POST /api/invite", () => {
 });
 
 describe("GET /api/health", () => {
-  it("reports engine and backend", async () => {
-    const d = await healthGET().json();
-    expect(d.ok).toBe(true);
-    expect(d.engine).toMatch(/^deebo-engine/);
+  it("refuses anonymous callers", async () => {
+    const res = await healthGET(new NextRequest("https://www.robodeebo.online/health"));
+    expect(res.status).toBe(401);
+    const body = await res.json();
+    expect(body.ok).toBe(false);
+    expect(JSON.stringify(body)).not.toContain("deebo-engine");
+  });
+
+  it("reports engine and backend to an internal bearer caller", async () => {
+    process.env.CRON_SECRET = "test-cron-secret-0123456789abcdef";
+    try {
+      const res = await healthGET(
+        new NextRequest("https://www.robodeebo.online/health", {
+          headers: { authorization: "Bearer test-cron-secret-0123456789abcdef" },
+        }),
+      );
+      expect(res.status).toBe(200);
+      const d = await res.json();
+      expect(d.ok).toBe(true);
+      expect(d.engine).toMatch(/^deebo-engine/);
+    } finally {
+      delete process.env.CRON_SECRET;
+    }
+  });
+
+  it("rejects a wrong bearer token", async () => {
+    process.env.CRON_SECRET = "test-cron-secret-0123456789abcdef";
+    try {
+      const res = await healthGET(
+        new NextRequest("https://www.robodeebo.online/health", { headers: { authorization: "Bearer nope" } }),
+      );
+      expect(res.status).toBe(401);
+    } finally {
+      delete process.env.CRON_SECRET;
+    }
   });
 });
 

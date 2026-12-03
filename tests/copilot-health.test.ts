@@ -38,11 +38,14 @@ describe("ecosystem monitoring", () => {
     expect(read("app/api/status/route.ts")).toContain('searchParams.get("refresh")');
   });
 
-  it("gives the hub a graceful offline state with retry and last-seen-up", () => {
+  it("shows only Website, Server and Assistant with up or down", () => {
     const hub = read("public/ecosystem.html");
-    expect(hub).toContain("Offline, retrying automatically.");
-    expect(hub).toContain("Retry now");
-    expect(hub).toContain("Last seen up");
-    expect(hub).toContain("lastUpAt");
+    for (const label of ["Website", "Server", "Assistant"]) expect(hub).toContain(`<h2>${label}</h2>`);
+    expect(hub).toContain("'UP'");
+    expect(hub).toContain("'DOWN'");
+    expect(hub).toContain("/api/status");
+    for (const gone of ["127.0.0.1", "npm run dev", "CREAO", "OpenCode", "AlphaSignal", "Orchestrator", "Copilot Beta"]) {
+      expect(hub).not.toContain(gone);
+    }
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { buildAuthUrl, createPkce, emailFromIdToken, extractLinks, gmailConfig, parseGmailMessage } from "@/lib/mail/gmail";
+import { LOGIN_SCOPES, buildAuthUrl, createPkce, emailFromIdToken, extractLinks, gmailConfig, parseGmailMessage } from "@/lib/mail/gmail";
 
 const CONFIG = { clientId: "client-123.apps.googleusercontent.com", clientSecret: "secret", redirectUri: "https://www.robodeebo.online/api/mail/callback" };
 
@@ -26,6 +26,25 @@ describe("authorization", () => {
     expect(url.searchParams.get("code_challenge_method")).toBe("S256");
     expect(url.searchParams.get("state")).toBe("signed-state");
     expect(url.searchParams.get("redirect_uri")).toBe(CONFIG.redirectUri);
+  });
+
+  it("sign-in asks for identity only, with no forced consent", async () => {
+    const pkce = await createPkce();
+    const url = new URL(
+      buildAuthUrl(CONFIG, {
+        state: "login-state",
+        codeChallenge: pkce.challenge,
+        scopes: LOGIN_SCOPES,
+        accessType: "online",
+        prompt: false,
+        includeGrantedScopes: false,
+      }),
+    );
+    expect(url.searchParams.get("scope")).toBe("openid email");
+    expect(url.searchParams.get("scope")).not.toContain("gmail");
+    expect(url.searchParams.get("prompt")).toBeNull();
+    expect(url.searchParams.get("access_type")).toBeNull();
+    expect(url.searchParams.get("include_granted_scopes")).toBeNull();
   });
 
   it("produces a verifier and a different challenge", async () => {

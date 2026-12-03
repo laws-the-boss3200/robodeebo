@@ -44,6 +44,40 @@ export interface SecurityState {
   audit: AuditRecord | null;
 }
 
+/** How long a build audit stays meaningful. Older than this and it is reported as out of date. */
+export const AUDIT_MAX_AGE_MS = 7 * 24 * 60 * 60_000;
+
+/**
+ * True when there is no audit at all, or the newest one is older than
+ * AUDIT_MAX_AGE_MS. A missing audit cannot vouch for the current build.
+ */
+export function auditIsStale(audit: AuditRecord | null, now: number): boolean {
+  return !audit || now - audit.createdAt > AUDIT_MAX_AGE_MS;
+}
+
+export type PostureLabel = "SECURE" | "ELEVATED" | "UNDER ATTACK" | "UNVERIFIED" | "No traffic yet" | "Audit out of date";
+
+/**
+ * The headline the dashboard may show for a state. Two conditions outrank the
+ * posture: nothing inspected is not evidence of security, and an audit older
+ * than a week is not evidence about this build. `state.posture` itself is left
+ * untouched for every other consumer.
+ */
+export function postureLabel(state: Pick<SecurityState, "posture" | "totals" | "audit">, now: number): PostureLabel {
+  if (state.totals.inspected === 0) return "No traffic yet";
+  if (auditIsStale(state.audit, now)) return "Audit out of date";
+  switch (state.posture) {
+    case "secure":
+      return "SECURE";
+    case "elevated":
+      return "ELEVATED";
+    case "under_attack":
+      return "UNDER ATTACK";
+    default:
+      return "UNVERIFIED";
+  }
+}
+
 export function summarizeState(records: InspectionRecord[], audit: AuditRecord | null, now: number, backend: SecurityState["backend"]): SecurityState {
   const hour = records.filter((r) => now - r.at <= 60 * 60_000);
   const five = hour.filter((r) => now - r.at <= 5 * 60_000);

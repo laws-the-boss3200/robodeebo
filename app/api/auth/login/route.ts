@@ -3,6 +3,9 @@ import { z } from "zod";
 import { guardBody, json, readJson } from "@/lib/http";
 import { RATE_LIMITS } from "@/lib/security/traffic";
 import { deviceLabel } from "@/lib/auth/sessions";
+import { DEVICE_CONFIRM_TTL_MS, deviceConfirmUrl, sealDeviceConfirm } from "@/lib/auth/deviceconfirm";
+import { sendDeviceConfirmation } from "@/lib/mail/send";
+import { requestOrigin } from "@/lib/site";
 import { signIn, type AuthResult } from "@/lib/workspace/auth";
 import { getStore } from "@/lib/workspace/store";
 import { attachDevice, attachSession, deviceIdFrom, ipKeyOf } from "@/lib/workspace/http";
@@ -33,6 +36,7 @@ async function handle(req: NextRequest) {
   if (!input.success) return json({ ok: false, error: input.error.issues[0]?.message ?? "Invalid request." }, 400);
 
   const device = deviceIdFrom(req);
+  const label = deviceLabel(req.headers.get("user-agent"));
   let result: AuthResult;
   try {
     result = await signIn(
@@ -41,7 +45,7 @@ async function handle(req: NextRequest) {
         email: input.data.email,
         password: input.data.password,
         deviceId: device.id,
-        deviceLabel: deviceLabel(req.headers.get("user-agent")),
+        deviceLabel: label,
         ipKey: await ipKeyOf(req),
       },
     );
@@ -52,6 +56,35 @@ async function handle(req: NextRequest) {
   }
 
   if (!result.ok) {
+    // A correct password from a new device is confirmation, not a rejection: mail
+    // a single-use link, and keep every existing session untouched.
+    if (result.requiresDeviceApproval && result.accountId) {
+      const token = await sealDeviceConfirm({
+        userId: result.accountId,
+        email: input.data.email,
+        deviceId: device.id,
+        deviceLabel: label,
+        expiresAt: Date.now() + DEVICE_CONFIRM_TTL_MS,
+      });
+      const url = deviceConfirmUrl(requestOrigin(req.headers), token);
+      const sent = await sendDeviceConfirmation({ to: input.data.email, url, label });
+      const res = json(
+        {
+          ok: false,
+          requiresDeviceApproval: true,
+          delivered: sent.delivered,
+          transport: sent.transport,
+          error: sent.delivered
+            ? "New device. Check your email for the confirmation link, then open the dashboard."
+            : "New device. Email delivery is not configured on this deployment, so use the confirmation link below.",
+          // Shown only when no mail transport exists, so a first-time device is
+          // never locked out by missing configuration.
+          ...(sent.delivered ? {} : { confirmUrl: url }),
+        },
+        202,
+      );
+      return attachDevice(res, device.id);
+    }
     const res = json({ ok: false, error: result.error, revoked: result.revoked ?? 0, requiresDeviceApproval: result.requiresDeviceApproval ?? false }, result.status);
     return device.isNew ? attachDevice(res, device.id) : res;
   }

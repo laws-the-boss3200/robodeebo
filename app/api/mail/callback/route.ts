@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { requestOrigin } from "@/lib/site";
 import { deviceLabel } from "@/lib/auth/sessions";
-import { exchangeCode } from "@/lib/mail/gmail";
+import { GMAIL_READONLY, exchangeCode } from "@/lib/mail/gmail";
 import { openToken, sealToken } from "@/lib/mail/tokens";
 import { verifyState, verifyStateFull } from "@/lib/workspace/oauthstate";
 import { gmailConfiguration, syncMailbox } from "@/lib/workspace/mail";
@@ -24,8 +24,10 @@ interface Exchange {
 
 /**
  * Google sign-in: the identity comes from the ID token Google returned to our
- * token endpoint. The account is created on first sign-in, the session cookie
- * is opened, and the same consent attaches the read-only mailbox.
+ * token endpoint. The account is created on first sign-in and the session cookie
+ * is opened. A sign-in consent carries no Gmail scope, so no mailbox is attached
+ * here; the mailbox is attached later, only when the returned scope actually
+ * includes gmail.readonly.
  */
 async function completeLogin(req: NextRequest, origin: string, input: { state?: string; code: string | null; error: string | null; exchange: Exchange }) {
   const back = (query: string) => NextResponse.redirect(`${origin}/login?${query}`, 303);
@@ -63,7 +65,8 @@ async function completeLogin(req: NextRequest, origin: string, input: { state?: 
   if (!result.ok) return back(`google_error=${result.status === 429 ? "rate" : "failed"}`);
 
   const now = Date.now();
-  try {
+  const hasMailScope = tokens.scope.split(/\s+/).includes(GMAIL_READONLY);
+  if (hasMailScope) try {
     await store.setMailAccount({
       userId: result.account.id,
       provider: "gmail",
@@ -88,13 +91,13 @@ async function completeLogin(req: NextRequest, origin: string, input: { state?: 
     console.warn("google login: mailbox attach failed:", e instanceof Error ? e.message : e);
   }
 
-  try {
+  if (hasMailScope) try {
     await syncMailbox({ store, userId: result.account.id });
   } catch (e) {
     console.warn("google login: initial sync failed:", e instanceof Error ? e.message : e);
   }
 
-  const res = NextResponse.redirect(`${origin}/dashboard?google=connected&mail=connected`, 303);
+  const res = NextResponse.redirect(`${origin}/dashboard?google=connected${hasMailScope ? "&mail=connected" : ""}`, 303);
   attachSession(res, result.token, result.deviceId);
   return clearOauth(res);
 }

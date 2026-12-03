@@ -76,11 +76,12 @@ describe("sign-in velocity and device checks", () => {
     expect(decision.revokeSessionIds).toEqual([]);
   });
 
-  it("denies an unknown device and revokes the account's sessions", () => {
+  it("sends an unknown device to confirmation without revoking existing sessions", () => {
     const decision = evaluateSignIn({ attempts: [], devices, sessions, deviceId: "dev-2", ipKey: "ip1", now: NOW });
     expect(decision.allowed).toBe(false);
     expect(decision.requiresDeviceApproval).toBe(true);
-    expect(decision.revokeSessionIds).toEqual(["sess-1"]);
+    // A correct password from a new device is not an attack: the account keeps its sessions.
+    expect(decision.revokeSessionIds).toEqual([]);
   });
 
   it("denies after repeated failures", () => {

@@ -76,11 +76,15 @@ export function evaluateSignIn(ctx: SignInContext, limits = SIGNIN_LIMITS): Sign
   }
 
   if (deny) {
+    // An unrecognised device is not an attack: it is an unconfirmed device. It is
+    // sent to email confirmation instead, and the sessions the account already
+    // has are left alone, because the password was correct.
+    const deviceOnly = !knownDevice && failures < limits.maxFailuresPerWindow && recent.length < limits.maxAttemptsPerWindow && distinctIps <= limits.maxDistinctIpsPerWindow;
     return {
       allowed: false,
       reasons,
-      // The attempt fails, so nothing it may have opened survives.
-      revokeSessionIds: ctx.sessions.map((s) => s.id),
+      // A velocity denial fails the attempt, so nothing it may have opened survives.
+      revokeSessionIds: deviceOnly ? [] : ctx.sessions.map((s) => s.id),
       requiresDeviceApproval: !knownDevice,
     };
   }
