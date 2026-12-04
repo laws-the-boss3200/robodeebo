@@ -169,7 +169,7 @@ function ReleaseControl({ id, onReleased }: { id: string; onReleased: () => void
   );
 }
 
-const NAV_LINK = "inline-flex min-h-11 items-center px-1 text-dim hover:text-ink";
+const NAV_LINK = "inline-flex min-h-11 items-center whitespace-nowrap px-0.5 text-dim hover:text-ink sm:px-1";
 
 /** The public site navigation, shared by public pages and this dashboard. */
 function PublicNav({ onSignOut }: { onSignOut?: () => void }) {
@@ -180,13 +180,13 @@ function PublicNav({ onSignOut }: { onSignOut?: () => void }) {
           <span className="inline-block h-2.5 w-2.5 rounded-[2px] bg-wineHi ring-1 ring-gold/70" />
           ROBO DEEBO
         </a>
-        <nav className="flex items-center gap-2 text-xs sm:gap-4 sm:text-sm" aria-label="Main">
+        <nav className="flex flex-nowrap items-center gap-1.5 text-[11px] sm:gap-3 sm:text-[13px]" aria-label="Main">
           <a href="/" className={NAV_LINK}>Home</a>
           <a href="/threat-engine" className={NAV_LINK}>Threat engine</a>
           <a href="/ecosystem" className={NAV_LINK}>Ecosystem</a>
-          <a href="/dashboard" className="inline-flex min-h-11 items-center px-1 text-goldHi">Dashboard</a>
+          <a href="/dashboard" className="inline-flex min-h-11 items-center whitespace-nowrap px-0.5 text-goldHi sm:px-1">Dashboard</a>
           {onSignOut ? (
-            <button onClick={onSignOut} className="tap rounded-md border border-gold/25 px-3 py-2 text-dim hover:text-ink">Sign out</button>
+            <button onClick={onSignOut} className="tap whitespace-nowrap rounded-md border border-gold/25 px-2 py-2 text-dim hover:text-ink sm:px-3">Sign out</button>
           ) : (
             <>
               <a href="/login" className={NAV_LINK}>Log in</a>

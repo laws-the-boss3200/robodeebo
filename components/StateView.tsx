@@ -91,7 +91,7 @@ export default function StateView({ state, transport, error, embedded = false, s
           <span className={audit ? (audit.passed ? "text-safe" : "text-danger") : "text-dim"}>
             {audit ? (audit.passed ? "Passed" : "Failed") : "unavailable"}
           </span>
-          {audit && <span className="ml-2 font-mono text-sm text-dim">{ago(audit.createdAt, now)}</span>}
+          {audit && <span className="ml-2 font-mono text-sm text-dim">{" "}{ago(audit.createdAt, now)}</span>}
         </p>
         {error && <p className="mt-2 text-xs text-danger">error: {error}</p>}
       </section>
