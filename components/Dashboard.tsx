@@ -1,25 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { ConvexProvider, ConvexReactClient, useQuery } from "convex/react";
-import { api } from "@/convex/_generated/api";
+import { useEffect, useState } from "react";
 import type { SecurityState } from "@/lib/security/state";
 import StateView from "./StateView";
-
-function useLiveConvex(): SecurityState | undefined {
-  return useQuery(api.inspections.securityState, {}) as SecurityState | undefined;
-}
-
-function ConvexLive({ onTransportError, embedded, signedIn }: { onTransportError: () => void; embedded: boolean; signedIn: boolean }) {
-  const state = useLiveConvex();
-  useEffect(() => {
-    // If the websocket never delivers, fall back to polling after 8s.
-    if (state) return;
-    const t = setTimeout(onTransportError, 8000);
-    return () => clearTimeout(t);
-  }, [state, onTransportError]);
-  return <StateView state={state ?? null} transport="convex-live" embedded={embedded} signedIn={signedIn} />;
-}
 
 function PollingLive({ embedded, signedIn }: { embedded: boolean; signedIn: boolean }) {
   const [state, setState] = useState<SecurityState | null>(null);
@@ -43,15 +26,9 @@ function PollingLive({ embedded, signedIn }: { embedded: boolean; signedIn: bool
   return <StateView state={state} transport="polling" error={error} embedded={embedded} signedIn={signedIn} />;
 }
 
-export default function Dashboard({ convexUrl, embedded = false, signedIn = false }: { convexUrl: string | null; embedded?: boolean; signedIn?: boolean }) {
-  const [fallback, setFallback] = useState(false);
-  const client = useMemo(() => (convexUrl ? new ConvexReactClient(convexUrl) : null), [convexUrl]);
-  // The embedded monitor is always server-scoped: anonymous visitors must never
-  // receive the request feed, and a signed-in owner only gets their own requests.
-  if (!client || fallback || embedded || !signedIn) return <PollingLive embedded={embedded} signedIn={signedIn} />;
-  return (
-    <ConvexProvider client={client}>
-      <ConvexLive embedded={embedded} signedIn={signedIn} onTransportError={() => setFallback(true)} />
-    </ConvexProvider>
-  );
+export default function Dashboard({ embedded = false, signedIn = false }: { convexUrl?: string | null; embedded?: boolean; signedIn?: boolean }) {
+  // The Convex query that carries request paths is secret-gated for the Next.js
+  // layer, so the browser never queries Convex directly: every view is scoped by
+  // /api/security/state, which returns only counts when signed out.
+  return <PollingLive embedded={embedded} signedIn={signedIn} />;
 }

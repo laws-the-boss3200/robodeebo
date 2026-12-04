@@ -7,15 +7,14 @@ export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
   try {
-    const state = await securityState();
-
     // The request feed is private. Signed out, the dashboard only gets the
     // overall state and counts; signed in, only the caller's own inspections.
     const session = await sessionFrom(req).catch(() => null);
-    if (!session) return json({ ...state, recent: [] });
+    if (!session) return json(await securityState(null));
 
-    const mine = await keyOf(req);
-    return json({ ...state, recent: state.recent.filter((r) => r.clientKey === mine) });
+    // Scoping happens inside the state query (indexed by client, before the
+    // 25-row cut), not by filtering an already-truncated global list here.
+    return json(await securityState(await keyOf(req)));
   } catch (e) {
     return json({ ok: false, error: "security state unavailable", detail: e instanceof Error ? e.message : String(e) }, 503);
   }

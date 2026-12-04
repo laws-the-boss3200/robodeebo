@@ -67,10 +67,21 @@ export async function inspect(request: InspectionInput, clientKey: string, sourc
   })) as MeshInspection;
 }
 
-export async function securityState(): Promise<SecurityState> {
+export async function securityState(clientKey?: string | null): Promise<SecurityState> {
   const c = convex();
-  if (c) return (await c.query(api.inspections.securityState, {})) as SecurityState;
-  return summarizeState(memory.records, null, Date.now(), "memory");
+  if (c) {
+    const env = getEnv();
+    return (await c.query(api.inspections.securityState, {
+      secret: env.MESH_SHARED_SECRET!,
+      ...(clientKey ? { clientKey } : {}),
+    })) as SecurityState;
+  }
+  const state = summarizeState(memory.records, null, Date.now(), "memory");
+  if (!clientKey) return { ...state, recent: [] };
+  return {
+    ...state,
+    recent: memory.records.filter((r) => r.clientKey === clientKey).sort((a, b) => b.at - a.at).slice(0, 25),
+  };
 }
 
 /** Generic in-process limiter for API routes (first line; Convex enforces the durable limit). */

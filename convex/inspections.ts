@@ -1,8 +1,8 @@
 import { v } from "convex/values";
-import { internalMutation, mutation, query, type MutationCtx } from "./_generated/server";
+import { internalMutation, mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { inspectPayload } from "../lib/security/engine";
 import { analyzeTraffic, RATE_LIMITS } from "../lib/security/traffic";
-import { summarizeState } from "../lib/security/state";
+import { summarizeState, type InspectionRecord } from "../lib/security/state";
 import { assertMeshSecret, rateLimit } from "./lib";
 
 export const requestShape = v.object({
@@ -76,36 +76,69 @@ export const ingestInternal = internalMutation({
   handler: async (ctx, { clientKey, source, request }) => runInspection(ctx, request as RequestShape, clientKey, source),
 });
 
-/** Live security posture for the dashboard (reactive). */
+type InspectionDoc = {
+  _id: string;
+  createdAt: number;
+  clientKey: string;
+  method: string;
+  path: string;
+  verdict: "allow" | "flag" | "block";
+  score: number;
+  categories: string[];
+  findings: InspectionRecord["findings"];
+  trafficSignals: string[];
+  source: string;
+};
+
+function toRecord(r: InspectionDoc): InspectionRecord {
+  return {
+    id: r._id,
+    at: r.createdAt,
+    clientKey: r.clientKey,
+    method: r.method,
+    path: r.path,
+    verdict: r.verdict,
+    score: r.score,
+    categories: r.categories,
+    findings: r.findings,
+    trafficSignals: r.trafficSignals,
+    source: r.source,
+  };
+}
+
+/**
+ * Live security posture for the dashboard. The deployment URL is public, so this
+ * is server-to-server only: the Next.js layer holds the shared secret and decides
+ * which slice a caller may see. Without a client key it returns aggregate counts
+ * with no request feed at all; with one it returns only that client's own rows.
+ */
+export async function readSecurityState(ctx: QueryCtx, { secret, clientKey }: { secret: string; clientKey?: string }) {
+  assertMeshSecret(secret);
+
+  const now = Date.now();
+  const hour = await ctx.db
+    .query("inspections")
+    .withIndex("by_createdAt", (q) => q.gte("createdAt", now - 60 * 60_000))
+    .order("desc")
+    .take(1000);
+  const audit = await ctx.db.query("buildAudits").withIndex("by_createdAt").order("desc").first();
+
+  const state = summarizeState(hour.map(toRecord), audit ? { ...audit, id: audit._id } : null, now, "convex");
+  if (!clientKey) return { ...state, recent: [] };
+
+  // Scope in the index before truncating. Filtering a global top 25 after the
+  // fact drops the caller's own requests whenever other clients are busier.
+  const mine = await ctx.db
+    .query("inspections")
+    .withIndex("by_client_createdAt", (q) => q.eq("clientKey", clientKey).gte("createdAt", now - 60 * 60_000))
+    .order("desc")
+    .take(25);
+  return { ...state, recent: mine.map(toRecord) };
+}
+
 export const securityState = query({
-  args: {},
-  handler: async (ctx) => {
-    const now = Date.now();
-    const recent = await ctx.db
-      .query("inspections")
-      .withIndex("by_createdAt", (q) => q.gte("createdAt", now - 60 * 60_000))
-      .order("desc")
-      .take(1000);
-    const audit = await ctx.db.query("buildAudits").withIndex("by_createdAt").order("desc").first();
-    return summarizeState(
-      recent.map((r) => ({
-        id: r._id,
-        at: r.createdAt,
-        clientKey: r.clientKey,
-        method: r.method,
-        path: r.path,
-        verdict: r.verdict,
-        score: r.score,
-        categories: r.categories,
-        findings: r.findings,
-        trafficSignals: r.trafficSignals,
-        source: r.source,
-      })),
-      audit ? { ...audit, id: audit._id } : null,
-      now,
-      "convex",
-    );
-  },
+  args: { secret: v.string(), clientKey: v.optional(v.string()) },
+  handler: readSecurityState,
 });
 
 /** Remove inspection rows older than 7 days and idle rate buckets. */
