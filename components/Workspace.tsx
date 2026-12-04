@@ -169,6 +169,36 @@ function ReleaseControl({ id, onReleased }: { id: string; onReleased: () => void
   );
 }
 
+const NAV_LINK = "inline-flex min-h-11 items-center px-1 text-dim hover:text-ink";
+
+/** The public site navigation, shared by public pages and this dashboard. */
+function PublicNav({ onSignOut }: { onSignOut?: () => void }) {
+  return (
+    <header className="sticky top-0 z-30 border-b border-gold/30 bg-night/95">
+      <div className="relative mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
+        <a href="/" className="flex min-h-11 items-center gap-2 whitespace-nowrap font-display tracking-wide text-gold">
+          <span className="inline-block h-2.5 w-2.5 rounded-[2px] bg-wineHi ring-1 ring-gold/70" />
+          ROBO DEEBO
+        </a>
+        <nav className="flex items-center gap-2 text-xs sm:gap-4 sm:text-sm" aria-label="Main">
+          <a href="/" className={NAV_LINK}>Home</a>
+          <a href="/threat-engine" className={NAV_LINK}>Threat engine</a>
+          <a href="/ecosystem" className={NAV_LINK}>Ecosystem</a>
+          <a href="/dashboard" className="inline-flex min-h-11 items-center px-1 text-goldHi">Dashboard</a>
+          {onSignOut ? (
+            <button onClick={onSignOut} className="tap rounded-md border border-gold/25 px-3 py-2 text-dim hover:text-ink">Sign out</button>
+          ) : (
+            <>
+              <a href="/login" className={NAV_LINK}>Log in</a>
+              <a href="/signup" className={NAV_LINK}>Sign up</a>
+            </>
+          )}
+        </nav>
+      </div>
+    </header>
+  );
+}
+
 export default function Workspace({ convexUrl }: { convexUrl: string | null }) {
   const [tab, setTab] = useState<Tab>("inbox");
   const [state, setState] = useState<WorkspaceState | null>(null);
@@ -237,6 +267,22 @@ export default function Workspace({ convexUrl }: { convexUrl: string | null }) {
     window.location.href = "/";
   };
 
+  // Signed out, the dashboard is the public firewall summary: one audit line and
+  // the shared site navigation. No tabs, traffic, probe or account surfaces.
+  if (!state) {
+    return (
+      <div className="min-h-dvh">
+        <PublicNav />
+        <main className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
+          <Dashboard convexUrl={convexUrl} embedded signedIn={false} />
+          <p className="mt-6 text-sm text-dim">
+            Sign in to see your inbox, traffic and the payload probe. <a href="/login" className="text-goldHi underline">Log in</a>
+          </p>
+        </main>
+      </div>
+    );
+  }
+
   const messages = state?.messages ?? [];
   const active = messages.find((m) => m.id === selected) ?? messages[0];
   const quarantined = messages.filter((m) => m.quarantined);
@@ -248,19 +294,7 @@ export default function Workspace({ convexUrl }: { convexUrl: string | null }) {
 
   return (
     <div className="min-h-dvh">
-      <header className="sticky top-0 z-30 border-b border-gold/30 bg-night/95">
-        <div className="relative mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
-          <a href="/" className="flex min-h-11 items-center gap-2 whitespace-nowrap font-display tracking-wide text-gold">
-            <span className="inline-block h-2.5 w-2.5 rounded-[2px] bg-wineHi ring-1 ring-gold/70" />
-            ROBO DEEBO
-          </a>
-          <nav className="flex items-center gap-2 text-xs sm:gap-4 sm:text-sm">
-            <a href="/" className="inline-flex min-h-11 items-center px-1 text-dim hover:text-ink">Front door</a>
-            <a href="/ecosystem" className="hidden min-h-11 items-center px-1 text-dim hover:text-ink sm:inline-flex">Ecosystem</a>
-            {state && <button onClick={signOut} className="tap rounded-md border border-gold/25 px-3 py-2 text-dim hover:text-ink">Sign out</button>}
-          </nav>
-        </div>
-      </header>
+      <PublicNav onSignOut={signOut} />
 
       <main className="mx-auto max-w-7xl px-3 py-5 sm:px-6">
         <div className="flex flex-wrap items-center justify-between gap-3">

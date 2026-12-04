@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { NextRequest } from "next/server";
 import { POST as inspectPOST } from "@/app/api/inspect/route";
 import { POST as invitePOST } from "@/app/api/invite/route";
+import { POST as signupPOST } from "@/app/api/auth/signup/route";
 import { GET as stateGET } from "@/app/api/security/state/route";
 import { GET as healthGET } from "@/app/api/health/route";
 import { __resetMemoryForTests } from "@/lib/mesh";
@@ -17,11 +18,52 @@ function req(path: string, body: unknown, ip = `198.51.100.${++ipCounter % 250}`
   });
 }
 
+function cookiesFrom(res: Response): Record<string, string> {
+  const raw = res.headers.getSetCookie?.() ?? [res.headers.get("set-cookie") ?? ""];
+  const out: Record<string, string> = {};
+  for (const line of raw) {
+    const m = /(deebo_[a-z]+)=([^;]*)/.exec(line);
+    if (m && m[2]) out[m[1]!] = decodeURIComponent(m[2]);
+  }
+  return out;
+}
+
+/** A real account, so the probe has a session to check. */
+async function signUp(): Promise<Record<string, string>> {
+  const n = ++ipCounter;
+  const res = await signupPOST(
+    new NextRequest("http://localhost/api/auth/signup", {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-real-ip": `198.18.${n % 200}.${(n % 100) + 10}` },
+      body: JSON.stringify({ name: "Ada", email: `probe${n}@example.com`, password: "correct horse battery" }),
+    }),
+  );
+  expect(res.status).toBe(201);
+  return cookiesFrom(res);
+}
+
+function authedReq(path: string, body: unknown, cookies: Record<string, string>, ip = "203.0.113.90") {
+  const cookie = Object.entries(cookies).map(([k, v]) => `${k}=${v}`).join("; ");
+  return new NextRequest(`http://localhost${path}`, {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-real-ip": ip, cookie, "user-agent": "Mozilla/5.0 Chrome/131.0 Mac OS X" },
+    body: typeof body === "string" ? body : JSON.stringify(body),
+  });
+}
+
 beforeEach(() => __resetMemoryForTests());
 
 describe("POST /api/inspect", () => {
+  it("refuses anonymous callers", async () => {
+    const res = await inspectPOST(req("/api/inspect", { body: { message: "hello there" } }));
+    expect(res.status).toBe(401);
+    expect((await res.json()).ok).toBe(false);
+  });
+
   it("returns block for an attack and records it in security state", async () => {
-    const res = await inspectPOST(req("/api/inspect", { path: "/login", body: { user: "' OR '1'='1' --" } }));
+    const cookies = await signUp();
+    __resetMemoryForTests();
+    const res = await inspectPOST(authedReq("/api/inspect", { path: "/login", body: { user: "' OR '1'='1' --" } }, cookies));
     expect(res.status).toBe(200);
     const data = await res.json();
     expect(data.verdict).not.toBe("allow");
@@ -31,16 +73,20 @@ describe("POST /api/inspect", () => {
     expect(state.posture).not.toBe("secure");
   });
   it("allows benign payloads", async () => {
-    const data = await (await inspectPOST(req("/api/inspect", { body: { message: "hello there" } }))).json();
+    const cookies = await signUp();
+    __resetMemoryForTests();
+    const data = await (await inspectPOST(authedReq("/api/inspect", { body: { message: "hello there" } }, cookies))).json();
     expect(data.verdict).toBe("allow");
   });
   it("rejects invalid JSON and oversize bodies", async () => {
-    expect((await inspectPOST(req("/api/inspect", "{nope"))).status).toBe(400);
-    expect((await inspectPOST(req("/api/inspect", { body: "x".repeat(70_000) }))).status).toBe(413);
+    const cookies = await signUp();
+    expect((await inspectPOST(authedReq("/api/inspect", "{nope", cookies))).status).toBe(400);
+    expect((await inspectPOST(authedReq("/api/inspect", { body: "x".repeat(70_000) }, cookies))).status).toBe(413);
   });
-  it("rate limits a single client", async () => {
+  it("rate limits a signed-in account", async () => {
+    const cookies = await signUp();
     const statuses: number[] = [];
-    for (let i = 0; i < 35; i++) statuses.push((await inspectPOST(req("/api/inspect", { body: { i } }, "203.0.113.50"))).status);
+    for (let i = 0; i < 40; i++) statuses.push((await inspectPOST(authedReq("/api/inspect", { body: { i } }, cookies))).status);
     expect(statuses.filter((s) => s === 429).length).toBeGreaterThan(0);
   });
 });
@@ -122,7 +168,9 @@ describe("public status view", () => {
 
 describe("GET /api/security/state for anonymous callers", () => {
   it("returns the overall state and counts but no request paths or client keys", async () => {
-    await inspectPOST(req("/api/inspect", { path: "/secret-admin", body: { user: "' OR '1'='1' --" } }));
+    const cookies = await signUp();
+    __resetMemoryForTests();
+    await inspectPOST(authedReq("/api/inspect", { path: "/secret-admin", body: { user: "' OR '1'='1' --" } }, cookies));
     const data = await (await stateGET(new NextRequest("http://localhost/api/security/state"))).json();
     expect(data.totals.inspected).toBe(1);
     expect(data.recent).toEqual([]);

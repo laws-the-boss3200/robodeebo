@@ -80,6 +80,11 @@ describe("review wording", () => {
     expect(LANDING).not.toContain("Sign in with Google for read access first.");
   });
 
+  it("records blocked attacks in the dashboard only after sign-in", () => {
+    expect(ENGINE).toContain("Blocked attacks are recorded in your dashboard once you sign in.");
+    expect(ENGINE).not.toContain("Attacked payloads are recorded");
+  });
+
   it("uses the approved activity-log wording on the threat engine page", () => {
     expect(ENGINE).toContain("written to your activity log, which can't be edited and is kept for 7 days");
     expect(ENGINE).not.toContain("append-only activity log");

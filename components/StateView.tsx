@@ -79,6 +79,25 @@ export default function StateView({ state, transport, error, embedded = false, s
   const auditStale = Boolean(state?.audit) && auditIsStale(state?.audit ?? null, now);
   const maxBar = Math.max(1, ...(state?.timeline ?? []).map((t) => t.allow + t.flag + t.block));
 
+  // Signed out, the monitor is a single line: did the build audit pass, and how
+  // old is it. Commit, checks, rates and request detail are operator-only.
+  if (!signedIn) {
+    const audit = state?.audit ?? null;
+    return (
+      <section className={`rounded-xl border border-gold/30 bg-panel matte-panel p-5 ${embedded ? "" : "mx-auto max-w-2xl"}`} aria-label="Firewall monitor">
+        <h2 className="text-sm font-semibold uppercase tracking-wider text-dim">Firewall monitor</h2>
+        <p className="mt-3 text-lg font-semibold" aria-live="polite">
+          Build audit:{" "}
+          <span className={audit ? (audit.passed ? "text-safe" : "text-danger") : "text-dim"}>
+            {audit ? (audit.passed ? "Passed" : "Failed") : "unavailable"}
+          </span>
+          {audit && <span className="ml-2 font-mono text-sm text-dim">{ago(audit.createdAt, now)}</span>}
+        </p>
+        {error && <p className="mt-2 text-xs text-danger">error: {error}</p>}
+      </section>
+    );
+  }
+
   return (
     <div className={embedded ? "" : "min-h-dvh"}>
       {!embedded && (

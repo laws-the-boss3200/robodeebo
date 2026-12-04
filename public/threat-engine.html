@@ -85,7 +85,7 @@
       </ul>
 
       <h2>The request firewall</h2>
-      <p>Separately from mail, every HTTP request to this site passes through the edge firewall: a token-bucket rate limit, payload inspection across 28 signature families (SQL injection, XSS, traversal, command injection, SSRF, prototype pollution, template injection, NoSQL, LDAP, XXE, Log4Shell), and a CSP/HSTS baseline on every response. Attacked payloads are recorded on the <a href="/dashboard">dashboard</a>.</p>
+      <p>Separately from mail, every HTTP request to this site passes through the edge firewall: a token-bucket rate limit, payload inspection across 28 signature families (SQL injection, XSS, traversal, command injection, SSRF, prototype pollution, template injection, NoSQL, LDAP, XXE, Log4Shell), and a CSP/HSTS baseline on every response. Blocked attacks are recorded in your dashboard once you sign in.</p>
 
       <p class="muted" style="margin-top:32px"><a href="/">← Back to Robo Deebo</a></p>
     </div>
