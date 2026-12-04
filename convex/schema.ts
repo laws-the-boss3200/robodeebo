@@ -140,6 +140,19 @@ export default defineSchema({
 
   // Copilot working state: profile, calendar, forms, files, approvals and task
   // memories, stored as one bounded JSON document per account.
+  // Paid plan access bought through PayPal. One row per completed order.
+  entitlements: defineTable({
+    userId: v.string(),
+    plan: v.string(),
+    paypalOrderId: v.string(),
+    status: v.string(),
+    periodStart: v.number(),
+    periodEnd: v.number(),
+    createdAt: v.number(),
+  })
+    .index("by_user", ["userId"])
+    .index("by_order", ["paypalOrderId"]),
+
   copilotState: defineTable({
     userId: v.string(),
     doc: v.string(),

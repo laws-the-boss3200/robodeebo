@@ -33,7 +33,7 @@ export const envSchema = z
     CRON_SECRET: optionalStr,
 
     // PayPal (server-only; the secret must never reach the browser)
-    PAYPAL_ENV: z.enum(["sandbox", "live"]).default("live"),
+    PAYPAL_ENV: z.enum(["sandbox", "live"]).default("sandbox"),
     PAYPAL_CLIENT_ID: optionalStr,
     PAYPAL_CLIENT_SECRET: optionalStr,
 

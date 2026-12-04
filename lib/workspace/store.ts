@@ -72,6 +72,17 @@ export interface SenderHistoryRow {
   firstSeenAt: number | null;
 }
 
+export interface EntitlementRow {
+  id?: string;
+  userId: string;
+  plan: string;
+  paypalOrderId: string;
+  status: string;
+  periodStart: number;
+  periodEnd: number;
+  createdAt: number;
+}
+
 export interface WorkspaceStore {
   /** Returns the stored id, which the backend may assign (Convex does). */
   createAccount(row: AccountRow): Promise<string | void>;
@@ -98,6 +109,10 @@ export interface WorkspaceStore {
   recordSender(userId: string, domain: string, at: number): Promise<void>;
   getCopilotState(userId: string): Promise<string | null>;
   setCopilotState(userId: string, doc: string, at: number): Promise<void>;
+  /** The user's latest paid period, or null when they have never bought one. */
+  entitlementForUser(userId: string): Promise<EntitlementRow | null>;
+  /** Idempotent on paypalOrderId: replaying the same order returns the first row. */
+  grantEntitlement(row: EntitlementRow): Promise<EntitlementRow>;
   /** Removes the account and every row stored for it. */
   deleteAccount(userId: string): Promise<void>;
   /** Used by the scheduled breach rescan; never returns password hashes. */
@@ -233,6 +248,12 @@ class ConvexStore implements WorkspaceStore {
   async setCopilotState(userId: string, doc: string, at: number) {
     await this.write("copilot.set", { userId, doc, at });
   }
+  entitlementForUser(userId: string) {
+    return this.read<EntitlementRow | null>("entitlement.byUser", { userId });
+  }
+  grantEntitlement(row: EntitlementRow) {
+    return this.write<EntitlementRow>("entitlement.grant", row as unknown as Record<string, unknown>);
+  }
   async deleteAccount(userId: string) {
     await this.write("account.delete", { userId });
   }
@@ -255,6 +276,7 @@ export function createMemoryStore(): WorkspaceStore {
   const activity = new Map<string, ActivityRow[]>();
   const senders = new Map<string, { seen: number; firstSeenAt: number }>();
   const copilot = new Map<string, string>();
+  const entitlements = new Map<string, EntitlementRow>(); // by paypalOrderId
   const time = () => Date.now();
 
   return {
@@ -359,6 +381,17 @@ export function createMemoryStore(): WorkspaceStore {
     async setCopilotState(userId, doc) {
       copilot.set(userId, doc);
     },
+    async entitlementForUser(userId) {
+      const rows = [...entitlements.values()].filter((r) => r.userId === userId);
+      return rows.sort((a, b) => b.periodEnd - a.periodEnd)[0] ?? null;
+    },
+    async grantEntitlement(row) {
+      const existing = entitlements.get(row.paypalOrderId);
+      if (existing) return existing;
+      const stored: EntitlementRow = { ...row, id: row.id ?? crypto.randomUUID() };
+      entitlements.set(stored.paypalOrderId, stored);
+      return stored;
+    },
     async deleteAccount(userId) {
       const account = accountsById.get(userId);
       if (account) {
@@ -372,6 +405,7 @@ export function createMemoryStore(): WorkspaceStore {
       mailAccounts.delete(userId);
       activity.delete(userId);
       copilot.delete(userId);
+      for (const [key, row] of entitlements) if (row.userId === userId) entitlements.delete(key);
       for (const key of [...senders.keys()]) if (key.startsWith(`${userId}:`)) senders.delete(key);
     },
     async listAccounts() {

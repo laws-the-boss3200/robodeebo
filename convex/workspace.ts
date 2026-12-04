@@ -68,6 +68,24 @@ async function readOp(ctx: QueryCtx, name: string, a: Args) {
       const row = await ctx.db.query("copilotState").withIndex("by_user", (q) => q.eq("userId", str(a.userId, "userId"))).unique();
       return row ? { doc: row.doc, updatedAt: row.updatedAt } : null;
     }
+    case "entitlement.byUser": {
+      const rows = await ctx.db
+        .query("entitlements")
+        .withIndex("by_user", (q) => q.eq("userId", str(a.userId, "userId")))
+        .take(50);
+      const latest = rows.sort((x, y) => y.periodEnd - x.periodEnd)[0];
+      if (!latest) return null;
+      return {
+        id: String(latest._id),
+        userId: latest.userId,
+        plan: latest.plan,
+        paypalOrderId: latest.paypalOrderId,
+        status: latest.status,
+        periodStart: latest.periodStart,
+        periodEnd: latest.periodEnd,
+        createdAt: latest.createdAt,
+      };
+    }
     default:
       throw new Error(`unknown read op: ${name}`);
   }
@@ -248,6 +266,38 @@ async function writeOp(ctx: MutationCtx, name: string, a: Args) {
       else await ctx.db.insert("copilotState", { userId, doc, updatedAt: at });
       return true;
     }
+    case "entitlement.grant": {
+      const paypalOrderId = str(a.paypalOrderId, "paypalOrderId", 100);
+      // One entitlement per PayPal order: a page refresh or replayed capture
+      // must not extend or duplicate access.
+      const existing = await ctx.db
+        .query("entitlements")
+        .withIndex("by_order", (q) => q.eq("paypalOrderId", paypalOrderId))
+        .unique();
+      if (existing) {
+        return {
+          id: String(existing._id),
+          userId: existing.userId,
+          plan: existing.plan,
+          paypalOrderId: existing.paypalOrderId,
+          status: existing.status,
+          periodStart: existing.periodStart,
+          periodEnd: existing.periodEnd,
+          createdAt: existing.createdAt,
+        };
+      }
+      const doc = {
+        userId: str(a.userId, "userId"),
+        plan: str(a.plan ?? "pro", "plan", 20),
+        paypalOrderId,
+        status: str(a.status ?? "active", "status", 20),
+        periodStart: num(a.periodStart, "periodStart"),
+        periodEnd: num(a.periodEnd, "periodEnd"),
+        createdAt: num(a.createdAt, "createdAt"),
+      };
+      const id = await ctx.db.insert("entitlements", doc);
+      return { id: String(id), ...doc };
+    }
     case "sender.record": {
       const userId = str(a.userId, "userId");
       const domain = str(a.domain, "domain", 254);
@@ -280,6 +330,8 @@ async function writeOp(ctx: MutationCtx, name: string, a: Args) {
       if (copilot) await ctx.db.delete(copilot._id);
       const releases = await ctx.db.query("releases").withIndex("by_user", (q) => q.eq("userId", userId)).take(200);
       for (const row of releases) await ctx.db.delete(row._id);
+      const entitlements = await ctx.db.query("entitlements").withIndex("by_user", (q) => q.eq("userId", userId)).take(100);
+      for (const row of entitlements) await ctx.db.delete(row._id);
       const account = await ctx.db.get(userId as never);
       if (account) await ctx.db.delete(account._id);
       return true;
