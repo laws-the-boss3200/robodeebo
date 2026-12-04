@@ -32,6 +32,11 @@ export const envSchema = z
     VIRUSTOTAL_API_KEY: optionalStr,
     CRON_SECRET: optionalStr,
 
+    // PayPal (server-only; the secret must never reach the browser)
+    PAYPAL_ENV: z.enum(["sandbox", "live"]).default("live"),
+    PAYPAL_CLIENT_ID: optionalStr,
+    PAYPAL_CLIENT_SECRET: optionalStr,
+
     // Security behavior
     SECURITY_MODE: z.enum(["monitor", "enforce"]).default("enforce"),
 

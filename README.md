@@ -96,6 +96,8 @@ Every gate runs in GitHub Actions on each push and PR, and again inside every Ve
 
 `lib/env.ts` is the single zod schema for both Vercel and Convex, and `.env.example` documents every variable.
 
+PayPal credentials are set as Vercel environment variables (`PAYPAL_ENV=live`, `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`), never committed. Add them in Vercel -> Project -> Settings -> Environment Variables, or fill a local `.env.production` and run the sync command below.
+
 | Variable | Where | Notes |
 | --- | --- | --- |
 | `CONVEX_DEPLOY_KEY` | Vercel (build) | Production deploy key. When set, each Vercel build runs `convex deploy` and injects `NEXT_PUBLIC_CONVEX_URL` |
@@ -105,6 +107,7 @@ Every gate runs in GitHub Actions on each push and PR, and again inside every Ve
 | `NEXT_PUBLIC_SITE_HOST` | Vercel | Canonical host, default `www.robodeebo.online` (a bare host gains the `www.` prefix) |
 | `CANONICAL_REDIRECT` | Vercel (Production) | `on` redirects `robodeebo.vercel.app` to the canonical host (default `off`) |
 | `GOOGLE_REDIRECT_URI` | Vercel | Must be exactly `https://www.robodeebo.online/api/mail/callback` |
+| `PAYPAL_ENV`, `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET` | Vercel | Live PayPal app credentials from developer.paypal.com. Server-only; leave unset until a checkout uses them |
 | `INVITE_WEBHOOK_URL`, `CREAO_*`, `OPENCODE_URL`, `ALPHASIGNAL_*`, `REQUEST_TIMEOUT_MS` | Vercel | Optional integrations |
 
 ```bash
