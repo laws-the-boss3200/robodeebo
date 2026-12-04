@@ -68,19 +68,18 @@ async function handle(req: NextRequest) {
       });
       const url = deviceConfirmUrl(requestOrigin(req.headers), token);
       const sent = await sendDeviceConfirmation({ to: input.data.email, url, label });
+      if (!sent.delivered) {
+        // Fail closed. The link and token stay on the server: handing either to
+        // the browser would let the password alone approve a new device.
+        console.error("auth login: device confirmation email not sent:", sent.transport, sent.error ?? "no transport");
+        const res = json(
+          { ok: false, requiresDeviceApproval: true, error: "We couldn't send your confirmation email. Try again shortly." },
+          503,
+        );
+        return attachDevice(res, device.id);
+      }
       const res = json(
-        {
-          ok: false,
-          requiresDeviceApproval: true,
-          delivered: sent.delivered,
-          transport: sent.transport,
-          error: sent.delivered
-            ? "New device. Check your email for the confirmation link, then open the dashboard."
-            : "New device. Email delivery is not configured on this deployment, so use the confirmation link below.",
-          // Shown only when no mail transport exists, so a first-time device is
-          // never locked out by missing configuration.
-          ...(sent.delivered ? {} : { confirmUrl: url }),
-        },
+        { ok: false, requiresDeviceApproval: true, error: "New device. Check your email for the confirmation link, then open the dashboard." },
         202,
       );
       return attachDevice(res, device.id);

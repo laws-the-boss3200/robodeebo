@@ -8,6 +8,7 @@ import { GET as confirmGET } from "@/app/api/auth/device/confirm/route";
 import { GET as stateGET } from "@/app/api/workspace/state/route";
 import { __resetMemoryForTests } from "@/lib/mesh";
 import { getStore } from "@/lib/workspace/store";
+import { sealDeviceConfirm } from "@/lib/auth/deviceconfirm";
 
 let counter = 0;
 
@@ -85,30 +86,52 @@ describe("login and sessions", () => {
     expect(res.status).toBe(401);
   });
 
-  it("asks an unrecognised device to confirm by email and keeps existing sessions", async () => {
+  it("fails closed without returning a confirmation link or token when mail is not configured", async () => {
     const email = `device${++counter}@example.com`;
     const first = await signUp(email);
     // A browser with no device cookie has never been confirmed.
     const res = await loginPOST(request("/api/auth/login", { email, password: "correct horse battery" }));
-    expect(res.status).toBe(202);
-    const data = await res.json();
+    expect(res.status).toBe(503);
+
+    const raw = await res.text();
+    // The link and its token must stay on the server.
+    expect(raw).not.toContain("/api/auth/device/confirm");
+    expect(raw.toLowerCase()).not.toContain("token");
+    expect(raw).not.toMatch(/https?:\/\//);
+
+    const data = JSON.parse(raw) as { requiresDeviceApproval?: boolean; confirmUrl?: string; error?: string };
     expect(data.requiresDeviceApproval).toBe(true);
-    expect(data.delivered).toBe(false);
-    expect(data.transport).toBe("none");
-    expect(data.confirmUrl).toContain("/api/auth/device/confirm?token=");
+    expect(data.confirmUrl).toBeUndefined();
+    expect(data.error).toBe("We couldn't send your confirmation email. Try again shortly.");
+
     // The password was right, so the account's existing session is untouched.
     expect((await sessionGET(getRequest("/api/auth/session", first.cookies))).status).toBe(200);
+  });
 
-    // Following the emailed link registers the device and opens a session.
-    const confirm = await confirmGET(new NextRequest(data.confirmUrl));
+  it("opens a session from a valid sealed confirmation token", async () => {
+    const email = `confirm${++counter}@example.com`;
+    await signUp(email);
+    const account = await getStore().accountByEmail(email);
+    expect(account).toBeTruthy();
+
+    const token = await sealDeviceConfirm({
+      userId: account!.id,
+      email,
+      deviceId: "newdevice0123456789",
+      deviceLabel: "Chrome on macOS",
+      expiresAt: Date.now() + 60_000,
+    });
+    const confirm = await confirmGET(new NextRequest(`https://www.robodeebo.online/api/auth/device/confirm?token=${encodeURIComponent(token)}`));
     expect(confirm.status).toBe(303);
+    expect(confirm.headers.get("location")).toContain("device=confirmed");
+
     const jar: Record<string, string> = {};
     for (const raw of confirm.headers.getSetCookie()) {
       const pair = raw.split(";")[0]!;
       const at = pair.indexOf("=");
       if (at > 0) jar[pair.slice(0, at)] = pair.slice(at + 1);
     }
-    expect(jar.deebo_session || jar.deebo_device).toBeTruthy();
+    expect(jar.deebo_session).toBeTruthy();
     expect((await sessionGET(getRequest("/api/auth/session", jar))).status).toBe(200);
   });
 

@@ -65,7 +65,7 @@ function MeshStatus() {
   );
 }
 
-export default function StateView({ state, transport, error, embedded = false }: { state: SecurityState | null; transport: "convex-live" | "polling"; error?: string | null; embedded?: boolean }) {
+export default function StateView({ state, transport, error, embedded = false, signedIn = false }: { state: SecurityState | null; transport: "convex-live" | "polling"; error?: string | null; embedded?: boolean; signedIn?: boolean }) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => { const id = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(id); }, []);
 
@@ -160,6 +160,7 @@ export default function StateView({ state, transport, error, embedded = false }:
               </div>
             </div>
           </section>
+            {signedIn && (
             <section className="overflow-hidden rounded-xl border border-gold/30 bg-panel matte-panel">
             <h2 className="px-5 pt-5 text-sm font-semibold uppercase tracking-wider text-dim">Recent inspections</h2>
             <div className="mt-3 max-h-[560px] overflow-auto">
@@ -172,7 +173,7 @@ export default function StateView({ state, transport, error, embedded = false }:
                   {state?.recent.map((r) => (
                     <tr key={r.id} className="border-t border-gold/20 align-top">
                       <td className="px-3 py-2 sm:px-5"><span className={`whitespace-nowrap rounded-md border px-2 py-0.5 font-mono text-xs ${VERDICT[r.verdict]}`}>{r.verdict.toUpperCase()} {r.score}</span></td>
-                      <td className="max-w-[160px] px-2 py-2 sm:max-w-[260px]"><div className="truncate font-mono text-xs">{r.method} {r.path}</div><div className="text-xs text-dim">{r.source} · client {r.clientKey.slice(0, 8)}</div></td>
+                      <td className="max-w-[160px] px-2 py-2 sm:max-w-[260px]"><div className="truncate font-mono text-xs">{r.method} {r.path}</div><div className="text-xs text-dim">{r.source}</div></td>
                       <td className="hidden px-2 py-2 sm:table-cell"><div className="flex flex-wrap gap-1">{r.findings.slice(0, 4).map((f) => <span key={f.ruleId + f.location} title={`${f.description} @ ${f.location}`} className="rounded bg-night px-1.5 py-0.5 font-mono text-[11px] text-dim">{f.ruleId}</span>)}{r.trafficSignals.map((s) => <span key={s} className="rounded bg-danger/10 px-1.5 py-0.5 font-mono text-[11px] text-danger">{s}</span>)}</div></td>
                       <td className="whitespace-nowrap px-5 py-2 text-right text-xs text-dim">{ago(r.at, now)}</td>
                     </tr>
@@ -181,6 +182,7 @@ export default function StateView({ state, transport, error, embedded = false }:
               </table>
             </div>
           </section>
+            )}
           </div>
           <div className="min-w-0 space-y-6">
             <section className="rounded-xl border border-gold/30 bg-panel matte-panel p-5">
@@ -213,7 +215,7 @@ export default function StateView({ state, transport, error, embedded = false }:
             )}
           </section>
             <Probe />
-            <MeshStatus />
+            {signedIn && <MeshStatus />}
           </div>
         </div>
       </main>

@@ -57,11 +57,18 @@
     </div>
   </main>
 
+  <footer class="footer">
+    <div class="wrap footer-bottom">
+      <span>Robo Deebo. All rights reserved.</span>
+      <a href="/privacy">Privacy Policy</a>
+    </div>
+  </footer>
+
   <script>
     const PARTS = [
-      { key: 'robodeebo-front', label: 'Website' },
-      { key: 'robodeebo-vercel', label: 'Server' },
-      { key: 'robodeebo-copilot', label: 'Assistant' }
+      { key: 'website', label: 'Website' },
+      { key: 'server', label: 'Server' },
+      { key: 'assistant', label: 'Assistant' }
     ];
     const statusEl = document.getElementById('status');
     const noteEl = document.getElementById('note');
@@ -72,11 +79,8 @@
       return `<div class="status-card"><h2>${label}</h2><span class="status-pill ${cls}"><span class="status-dot"></span>${word}</span></div>`;
     }
 
-    function render(sites) {
-      statusEl.innerHTML = PARTS.map(p => {
-        const site = sites.find(s => s.key === p.key);
-        return card(p.label, Boolean(site && site.status === 'up'));
-      }).join('');
+    function render(parts) {
+      statusEl.innerHTML = PARTS.map(p => card(p.label, parts[p.key] === 'up')).join('');
     }
 
     async function load() {
@@ -84,10 +88,10 @@
         const r = await fetch('/api/status', { cache: 'no-store' });
         if (!r.ok) throw new Error('HTTP ' + r.status);
         const d = await r.json();
-        render(Array.isArray(d.sites) ? d.sites : []);
+        render(d && typeof d === 'object' ? d : {});
         noteEl.textContent = 'Updated ' + new Date().toLocaleTimeString() + '. Checks run every 15 seconds.';
       } catch (e) {
-        render([]);
+        render({});
         noteEl.textContent = 'The status check did not answer. Retrying in a few seconds.';
       }
     }

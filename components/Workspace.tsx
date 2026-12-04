@@ -292,7 +292,7 @@ export default function Workspace({ convexUrl }: { convexUrl: string | null }) {
 
         {tab === "firewall" && (
           <div className="mt-5">
-            <Dashboard convexUrl={convexUrl} embedded />
+            <Dashboard convexUrl={convexUrl} embedded signedIn={Boolean(state)} />
           </div>
         )}
 

@@ -10,7 +10,7 @@ function useLiveConvex(): SecurityState | undefined {
   return useQuery(api.inspections.securityState, {}) as SecurityState | undefined;
 }
 
-function ConvexLive({ onTransportError, embedded }: { onTransportError: () => void; embedded: boolean }) {
+function ConvexLive({ onTransportError, embedded, signedIn }: { onTransportError: () => void; embedded: boolean; signedIn: boolean }) {
   const state = useLiveConvex();
   useEffect(() => {
     // If the websocket never delivers, fall back to polling after 8s.
@@ -18,10 +18,10 @@ function ConvexLive({ onTransportError, embedded }: { onTransportError: () => vo
     const t = setTimeout(onTransportError, 8000);
     return () => clearTimeout(t);
   }, [state, onTransportError]);
-  return <StateView state={state ?? null} transport="convex-live" embedded={embedded} />;
+  return <StateView state={state ?? null} transport="convex-live" embedded={embedded} signedIn={signedIn} />;
 }
 
-function PollingLive({ embedded }: { embedded: boolean }) {
+function PollingLive({ embedded, signedIn }: { embedded: boolean; signedIn: boolean }) {
   const [state, setState] = useState<SecurityState | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
@@ -40,16 +40,18 @@ function PollingLive({ embedded }: { embedded: boolean }) {
     const id = setInterval(load, 3000);
     return () => { alive = false; clearInterval(id); };
   }, []);
-  return <StateView state={state} transport="polling" error={error} embedded={embedded} />;
+  return <StateView state={state} transport="polling" error={error} embedded={embedded} signedIn={signedIn} />;
 }
 
-export default function Dashboard({ convexUrl, embedded = false }: { convexUrl: string | null; embedded?: boolean }) {
+export default function Dashboard({ convexUrl, embedded = false, signedIn = false }: { convexUrl: string | null; embedded?: boolean; signedIn?: boolean }) {
   const [fallback, setFallback] = useState(false);
   const client = useMemo(() => (convexUrl ? new ConvexReactClient(convexUrl) : null), [convexUrl]);
-  if (!client || fallback) return <PollingLive embedded={embedded} />;
+  // The embedded monitor is always server-scoped: anonymous visitors must never
+  // receive the request feed, and a signed-in owner only gets their own requests.
+  if (!client || fallback || embedded || !signedIn) return <PollingLive embedded={embedded} signedIn={signedIn} />;
   return (
     <ConvexProvider client={client}>
-      <ConvexLive embedded={embedded} onTransportError={() => setFallback(true)} />
+      <ConvexLive embedded={embedded} signedIn={signedIn} onTransportError={() => setFallback(true)} />
     </ConvexProvider>
   );
 }

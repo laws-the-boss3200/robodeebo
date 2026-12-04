@@ -11,6 +11,7 @@ const ENGINE = read("public/threat-engine.html");
 const ECOSYSTEM = read("public/ecosystem.html");
 const MIDDLEWARE = read("middleware.ts");
 const NEXT_CONFIG = read("next.config.ts");
+const AUTH_FORM = read("components/AuthForm.tsx");
 
 describe("going live copy", () => {
   it("has no beta, invite or grandfathered pricing language", () => {
@@ -68,6 +69,30 @@ describe("navigation and links", () => {
     expect(workspace).toContain("Firewall monitor");
     expect(workspace).toContain("Activity log");
     expect(workspace).toContain("Inbox");
+  });
+});
+
+describe("review wording", () => {
+  it("uses the approved porch and mail wording", () => {
+    expect(LANDING).toContain("FRONT PORCH · ON WATCH");
+    expect(LANDING).not.toContain("OPEN ALL NIGHT");
+    expect(LANDING).toContain("Sign in, then connect Gmail from your dashboard. Deebo only reads your mail.");
+    expect(LANDING).not.toContain("Sign in with Google for read access first.");
+  });
+
+  it("uses the approved activity-log wording on the threat engine page", () => {
+    expect(ENGINE).toContain("written to your activity log, which can't be edited and is kept for 7 days");
+    expect(ENGINE).not.toContain("append-only activity log");
+  });
+
+  it("keeps the privacy link in the status page footer", () => {
+    expect(ECOSYSTEM).toContain('<footer class="footer">');
+    expect(ECOSYSTEM).toContain('<a href="/privacy">Privacy Policy</a>');
+  });
+
+  it("never renders a new-device confirmation link on the login page", () => {
+    expect(AUTH_FORM).not.toContain("confirmUrl");
+    expect(AUTH_FORM).not.toContain("device/confirm");
   });
 });
 

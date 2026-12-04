@@ -21,6 +21,33 @@ export const SITES = [
   { key: "robodeebo-copilot", name: "Robo Deebo · Copilot Beta (CTO)", url: `${SITE_URL}/dashboard`, healthUrl: COPILOT_HEALTH_URL, critical: true },
 ] as const;
 
+/** The only service words the public status page may show. */
+export type PublicStatus = { website: "up" | "down"; server: "up" | "down"; assistant: "up" | "down" };
+
+const PUBLIC_PARTS = {
+  "robodeebo-front": "website",
+  "robodeebo-vercel": "server",
+  "robodeebo-copilot": "assistant",
+} as const;
+
+/**
+ * Collapse the surface registry to website/server/assistant. Names, hosts,
+ * health URLs, latency and backends never leave the operator view.
+ */
+export function publicStatusView(sites: readonly { key: string; ok: boolean }[]): PublicStatus {
+  const view: PublicStatus = { website: "down", server: "down", assistant: "down" };
+  for (const site of sites) {
+    const part = PUBLIC_PARTS[site.key as keyof typeof PUBLIC_PARTS];
+    if (part) view[part] = site.ok ? "up" : "down";
+  }
+  return view;
+}
+
+/** Full surface detail plus the public words, for a signed-in operator. */
+export function operatorStatusView<T extends { sites: readonly { key: string; ok: boolean }[] }>(status: T) {
+  return { ...status, ...publicStatusView(status.sites) };
+}
+
 type Breaker = { state: "closed" | "open" | "half-open"; failures: number; openedAt: number };
 const THRESHOLD = 3;
 const COOLDOWN_MS = 30_000;

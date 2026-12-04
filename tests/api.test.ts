@@ -5,6 +5,7 @@ import { POST as invitePOST } from "@/app/api/invite/route";
 import { GET as stateGET } from "@/app/api/security/state/route";
 import { GET as healthGET } from "@/app/api/health/route";
 import { __resetMemoryForTests } from "@/lib/mesh";
+import { publicStatusView } from "@/lib/sites";
 import { envSchema, productionIssues } from "@/lib/env";
 
 let ipCounter = 0;
@@ -24,7 +25,7 @@ describe("POST /api/inspect", () => {
     expect(res.status).toBe(200);
     const data = await res.json();
     expect(data.verdict).not.toBe("allow");
-    const state = await (await stateGET()).json();
+    const state = await (await stateGET(new NextRequest("http://localhost/api/security/state"))).json();
     expect(state.backend).toBe("memory");
     expect(state.totals.inspected).toBe(1);
     expect(state.posture).not.toBe("secure");
@@ -99,6 +100,36 @@ describe("GET /api/health", () => {
     } finally {
       delete process.env.CRON_SECRET;
     }
+  });
+});
+
+describe("public status view", () => {
+  it("maps the surfaces to website, server and assistant only", () => {
+    const view = publicStatusView([
+      { key: "robodeebo-front", ok: true },
+      { key: "robodeebo-vercel", ok: false },
+      { key: "robodeebo-copilot", ok: true },
+    ]);
+    expect(view).toEqual({ website: "up", server: "down", assistant: "up" });
+    expect(Object.keys(view).sort()).toEqual(["assistant", "server", "website"]);
+  });
+
+  it("never carries surface names, hostnames, health URLs or latency", () => {
+    const raw = JSON.stringify(publicStatusView([{ key: "robodeebo-copilot", ok: true }]));
+    expect(raw).not.toMatch(/robodeebo|vercel|health|latency|copilot|front/i);
+  });
+});
+
+describe("GET /api/security/state for anonymous callers", () => {
+  it("returns the overall state and counts but no request paths or client keys", async () => {
+    await inspectPOST(req("/api/inspect", { path: "/secret-admin", body: { user: "' OR '1'='1' --" } }));
+    const data = await (await stateGET(new NextRequest("http://localhost/api/security/state"))).json();
+    expect(data.totals.inspected).toBe(1);
+    expect(data.recent).toEqual([]);
+
+    const raw = JSON.stringify(data);
+    expect(raw).not.toContain("/secret-admin");
+    expect(raw).not.toContain("clientKey");
   });
 });
 
