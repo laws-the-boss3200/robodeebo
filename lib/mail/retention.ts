@@ -40,7 +40,7 @@ export function minimizeMessage(message: IncomingMessage, scan: ScanResult, now 
 }
 
 /** Disconnect means disconnect: every stored message for the account goes. */
-export function onDisconnect<T>(messages: T[]): T[] {
+export function onDisconnect<T>(_messages: T[]): T[] {
   return [];
 }
 

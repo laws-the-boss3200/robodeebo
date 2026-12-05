@@ -4,7 +4,7 @@
 
 import type { AuthOutcome, SenderCheck } from "./types";
 
-const AUTH_MECHANISMS = ["spf", "dkim", "dmarc"] as const;
+type AuthMechanism = "spf" | "dkim" | "dmarc";
 
 /** Brands and roles that a display name must not borrow from another domain. */
 const BRANDS: Record<string, string[]> = {
@@ -24,7 +24,7 @@ const BRANDS: Record<string, string[]> = {
 };
 
 /** Detect a recorded result for one mechanism in Authentication-Results. */
-function outcomeFromAuthResults(authResults: string, mechanism: (typeof AUTH_MECHANISMS)[number]): AuthOutcome {
+function outcomeFromAuthResults(authResults: string, mechanism: AuthMechanism): AuthOutcome {
   const re = new RegExp(`\\b${mechanism}\\s*=\\s*([a-z]+)`, "i");
   const m = re.exec(authResults);
   if (!m) return "unknown";
@@ -35,7 +35,7 @@ function outcomeFromAuthResults(authResults: string, mechanism: (typeof AUTH_MEC
   return "unknown";
 }
 
-function dkimDomain(authResults: string, dkimSignature: string, fromDomain: string): string | null {
+function dkimDomain(authResults: string, dkimSignature: string): string | null {
   const m = /dkim\s*=\s*pass[^;]*?header\.d\s*=\s*([a-z0-9.-]+)/i.exec(authResults);
   if (m) return m[1]!.toLowerCase();
   const sig = /\bd\s*=\s*([a-z0-9.-]+)/i.exec(dkimSignature);
@@ -128,7 +128,7 @@ export async function checkSender(
   let spf = outcomeFromAuthResults(authResults, "spf");
   if (spf === "unknown" && receivedSpf) spf = /\bpass\b/i.test(receivedSpf) ? "pass" : "fail";
 
-  const signedDomain = dkimDomain(authResults, dkimSignature, fromDomain);
+  const signedDomain = dkimDomain(authResults, dkimSignature);
   // A signature header is a claim, not a result: only the receiving server's
   // recorded verdict counts as pass.
   const dkim = outcomeFromAuthResults(authResults, "dkim");

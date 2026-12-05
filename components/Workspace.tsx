@@ -50,15 +50,6 @@ const BADGE = {
   flagged: "border-gold/60 bg-wine text-goldHi",
 } as const;
 
-function ago(ts: number, now: number) {
-  if (!ts) return "never";
-  const s = Math.max(0, Math.round((now - ts) / 1000));
-  if (s < 60) return `${s}s ago`;
-  if (s < 3600) return `${Math.floor(s / 60)}m ago`;
-  if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
-  return `${Math.floor(s / 86400)}d ago`;
-}
-
 function Badge({ quarantined }: { quarantined: boolean }) {
   return (
     <span
@@ -204,12 +195,6 @@ export default function Workspace({ convexUrl }: { convexUrl: string | null }) {
   const [state, setState] = useState<WorkspaceState | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
-  const [lines, setLines] = useState<{ role: "user" | "deebo"; text: string }[]>([
-    { role: "deebo", text: "Deebo online. Type 'help' for commands. Nothing touches your mail without your sign-off." },
-  ]);
-  const [command, setCommand] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [now, setNow] = useState(() => Date.now());
 
   const load = useCallback(async () => {
     try {
@@ -231,35 +216,8 @@ export default function Workspace({ convexUrl }: { convexUrl: string | null }) {
   useEffect(() => {
     load();
     const id = setInterval(load, 20_000);
-    const clock = setInterval(() => setNow(Date.now()), 1000);
-    return () => {
-      clearInterval(id);
-      clearInterval(clock);
-    };
+    return () => clearInterval(id);
   }, [load]);
-
-  const send = async (event: React.FormEvent) => {
-    event.preventDefault();
-    const value = command.trim();
-    if (!value || busy) return;
-    setLines((prev) => [...prev, { role: "user", text: value }]);
-    setCommand("");
-    setBusy(true);
-    try {
-      const res = await fetch("/api/workspace/command", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ command: value }),
-      });
-      const data = (await res.json()) as { ok?: boolean; reply?: string; error?: string };
-      setLines((prev) => [...prev, { role: "deebo", text: data.reply ?? data.error ?? "No answer." }]);
-      if (data.ok) load();
-    } catch {
-      setLines((prev) => [...prev, { role: "deebo", text: "Terminal offline. Try again." }]);
-    } finally {
-      setBusy(false);
-    }
-  };
 
   const signOut = async () => {
     await fetch("/api/auth/logout", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });

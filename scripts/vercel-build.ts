@@ -1,5 +1,5 @@
 // Vercel build entrypoint. Every build release:
-//   1. type-checks and runs the full test suite,
+//   1. lints, type-checks and runs the full test suite,
 //   2. runs the security benchmark (detection, false positives, latency, code audit),
 //   3. deploys Convex functions (when CONVEX_DEPLOY_KEY is set) and builds Next.js
 //      with NEXT_PUBLIC_CONVEX_URL injected by `convex deploy`,
@@ -25,6 +25,7 @@ if (process.env.VERCEL_ENV === "production") {
   }
 }
 
+run("npm run lint");
 run("npm run typecheck");
 run("npm run test");
 run("npm run bench:security");

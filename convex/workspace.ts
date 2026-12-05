@@ -10,7 +10,19 @@ import { assertMeshSecret } from "./lib";
 const op = v.string();
 const args = v.any();
 
-type Args = Record<string, any>;
+type Args = Record<string, unknown>;
+
+// Shape of mailMessages.sender in schema.ts; rows arrive as untyped Args.
+type SenderDoc = {
+  spf: string;
+  dkim: string;
+  dmarc: string;
+  aligned: boolean;
+  displayNameSpoof: boolean;
+  newDomain: boolean;
+  knownSender: boolean;
+  reasons: string[];
+};
 
 function str(value: unknown, field: string, max = 500): string {
   if (typeof value !== "string" || value.length === 0) throw new Error(`${field} is required`);
@@ -192,7 +204,7 @@ async function writeOp(ctx: MutationCtx, name: string, a: Args) {
           verdict: String(row.verdict ?? "flagged"),
           quarantined: Boolean(row.quarantined),
           tactics: Array.isArray(row.tactics) ? row.tactics.slice(0, 10) : [],
-          sender: row.sender,
+          sender: row.sender as SenderDoc | undefined,
           links: Array.isArray(row.links) ? row.links.slice(0, 10) : [],
           reasons: strArray(row.reasons),
           scannedAt: num(row.scannedAt, "scannedAt"),

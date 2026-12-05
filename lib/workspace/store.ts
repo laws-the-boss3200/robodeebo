@@ -340,7 +340,7 @@ export function createMemoryStore(): WorkspaceStore {
     async messagesForUser(userId) {
       return messages.get(userId) ?? [];
     },
-    async releaseMessage(userId, messageId, _method, _phrase, _at) {
+    async releaseMessage(userId, messageId) {
       const rows = messages.get(userId) ?? [];
       const row = rows.find((m) => m.id === messageId);
       if (!row) return false;
