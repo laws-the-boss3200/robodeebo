@@ -175,12 +175,12 @@ const NAV_LINK = "inline-flex min-h-11 items-center whitespace-nowrap px-0.5 tex
 function PublicNav({ onSignOut }: { onSignOut?: () => void }) {
   return (
     <header className="sticky top-0 z-30 border-b border-gold/30 bg-night/95">
-      <div className="relative mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-3 sm:gap-3 sm:px-6">
+      <div className="relative mx-auto flex min-h-14 max-w-7xl flex-wrap items-center justify-between gap-2 px-3 sm:h-14 sm:flex-nowrap sm:gap-3 sm:px-6">
         <a href="/" className="flex min-h-11 items-center gap-2 whitespace-nowrap font-display tracking-wide text-gold">
           <span className="inline-block h-2.5 w-2.5 rounded-[2px] bg-wineHi ring-1 ring-gold/70" />
           <span className="hidden sm:inline">ROBO DEEBO</span>
         </a>
-        <nav className="flex flex-nowrap items-center gap-1.5 text-[11px] sm:gap-3 sm:text-[13px]" aria-label="Main">
+        <nav className="flex w-full flex-nowrap items-center gap-1.5 text-[11px] sm:w-auto sm:gap-3 sm:text-[13px]" aria-label="Main">
           <a href="/" className={NAV_LINK}>Home</a>
           <a href="/threat-engine" className={NAV_LINK}>Threat engine</a>
           <a href="/ecosystem" className={NAV_LINK}>Ecosystem</a>
@@ -276,7 +276,7 @@ export default function Workspace({ convexUrl }: { convexUrl: string | null }) {
         <main className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
           <Dashboard convexUrl={convexUrl} embedded signedIn={false} />
           <p className="mt-6 text-sm text-dim">
-            Sign in to see your inbox, traffic and the payload probe. <a href="/login" className="text-goldHi underline">Log in</a>
+            Sign in to see your inbox, traffic and security tools. <a href="/login" className="text-goldHi underline">Log in</a>
           </p>
         </main>
       </div>
