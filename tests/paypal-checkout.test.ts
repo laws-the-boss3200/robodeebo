@@ -17,6 +17,10 @@ process.env.PAYPAL_CLIENT_ID = "test-client-id";
 process.env.PAYPAL_CLIENT_SECRET = "test-client-secret";
 
 const PRICE = "79.00";
+// The capture time the mocked order reports; the period is asserted from it, not
+// from the wall clock, so the test cannot expire a day after this date.
+const CAPTURED_AT = Date.parse("2026-12-04T00:00:00Z");
+const THIRTY_DAYS = 30 * 24 * 60 * 60 * 1000;
 
 function reply(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
@@ -154,7 +158,7 @@ describe("capture and entitlement", () => {
     const first = await completeProPurchase({ accountId: account, orderId: order });
     expect(first.ok).toBe(true);
     const periodEnd = first.periodEnd!;
-    expect(periodEnd).toBeGreaterThan(Date.now() + 29 * 24 * 60 * 60 * 1000);
+    expect(periodEnd - CAPTURED_AT).toBe(THIRTY_DAYS);
 
     const again = await completeProPurchase({ accountId: account, orderId: order });
     expect(again).toEqual({ ok: true, periodEnd });
