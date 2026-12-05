@@ -14,7 +14,14 @@ const run = (cmd: string) => {
 };
 
 const env = getEnv(); // throws on invalid configuration
-for (const warning of productionWarnings(env)) console.warn(`warning: ${warning}`);
+
+const deployKey = process.env.CONVEX_DEPLOY_KEY ?? "";
+// A production key must never be used by preview builds (they would overwrite production Convex).
+const useConvex =
+  deployKey !== "" && (process.env.VERCEL_ENV === "production" || deployKey.startsWith("preview:") || !process.env.VERCEL_ENV);
+
+console.log(`\nNode.js ${process.version}`);
+for (const warning of productionWarnings(env, { convexDeploy: useConvex })) console.warn(`warning: ${warning}`);
 
 if (process.env.VERCEL_ENV === "production") {
   const issues = productionIssues(env);
@@ -30,10 +37,6 @@ run("npm run typecheck");
 run("npm run test");
 run("npm run bench:security");
 
-const deployKey = process.env.CONVEX_DEPLOY_KEY ?? "";
-// A production key must never be used by preview builds (they would overwrite production Convex).
-const useConvex =
-  deployKey !== "" && (process.env.VERCEL_ENV === "production" || deployKey.startsWith("preview:") || !process.env.VERCEL_ENV);
 if (deployKey && !useConvex) console.log("\nCONVEX_DEPLOY_KEY is a production key; skipping Convex on this non-production build.");
 
 if (useConvex) {

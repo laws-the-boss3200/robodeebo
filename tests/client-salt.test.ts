@@ -73,6 +73,12 @@ describe("production env gate", () => {
     expect(productionWarnings(env).join(" ")).toContain("CLIENT_KEY_SALT is not set");
   });
 
+  it("warns about the in-memory backend only when the build skips Convex", () => {
+    const env = envSchema.parse({ VERCEL_ENV: "production", CLIENT_KEY_SALT: "a-unique-production-salt" });
+    expect(productionWarnings(env).join(" ")).toContain("in-memory backend");
+    expect(productionWarnings(env, { convexDeploy: true }).join(" ")).not.toContain("in-memory backend");
+  });
+
   it("stays quiet when an explicit salt is set", () => {
     const env = envSchema.parse({ VERCEL_ENV: "production", CLIENT_KEY_SALT: "a-unique-production-salt" });
     expect(productionWarnings(env).join(" ")).not.toContain("CLIENT_KEY_SALT");

@@ -103,7 +103,7 @@ export function productionIssues(env: Env): string[] {
  * configured (see resolveClientSalt). Only a deployment with neither, which therefore
  * persists nothing, falls back to the development salt.
  */
-export function productionWarnings(env: Env): string[] {
+export function productionWarnings(env: Env, options: { convexDeploy?: boolean } = {}): string[] {
   const warnings: string[] = [];
   if (env.CLIENT_KEY_SALT === "robodeebo-dev-salt") {
     warnings.push(
@@ -112,7 +112,11 @@ export function productionWarnings(env: Env): string[] {
         : "CLIENT_KEY_SALT is not set and no MESH_SHARED_SECRET exists: client keys use the development salt. Set CLIENT_KEY_SALT before hosting a Convex deployment.",
     );
   }
-  if (!env.NEXT_PUBLIC_CONVEX_URL) warnings.push("NEXT_PUBLIC_CONVEX_URL is not set: this deployment uses the in-memory backend and stores no data.");
+  // `convex deploy` injects NEXT_PUBLIC_CONVEX_URL into the Next build only, so it is absent from this
+  // process even when Convex runs. Warn about the in-memory backend only when the build skips Convex.
+  if (!env.NEXT_PUBLIC_CONVEX_URL && !options.convexDeploy) {
+    warnings.push("NEXT_PUBLIC_CONVEX_URL is not set: this deployment uses the in-memory backend and stores no data.");
+  }
   return warnings;
 }
 
