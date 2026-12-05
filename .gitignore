@@ -13,3 +13,8 @@ next-env.d.ts
 reports/
 backend/node_modules/
 /artifacts/
+/freebuff-sites-build/
+/.open-next/
+/.wrangler/
+freebuff.open-next.config.ts
+freebuff.wrangler.jsonc
