@@ -1,0 +1,178 @@
+name: Deploy · promote after tests, verify live, roll back on failure
+
+# PROMOTE / VERIFY / SELF-HEAL stages of the pipeline.
+# Vercel's Git integration is turned off for `main` in vercel.json
+# (git.deploymentEnabled.main = false), so pushing to main no longer deploys.
+# This workflow promotes a main commit only after "CI · security gates"
+# finishes green for that exact commit.
+on:
+  workflow_run:
+    workflows: ["CI · security gates"]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+# One production deploy at a time. Never cancel a deploy that is mid-flight.
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
+
+env:
+  # Project and team ids are identifiers, not secrets. Override them with repo
+  # secrets of the same name if the project ever moves.
+  VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID || 'prj_gS2YE7RLv7e3gqPhJ2nQ0Z7rX2cq' }}
+  VERCEL_TEAM_ID: ${{ secrets.VERCEL_TEAM_ID || 'team_0yUEoyyhxXZmzItCWBUTAX6y' }}
+  LIVE_URL: https://www.robodeebo.online
+
+jobs:
+  promote:
+    name: Promote · deploy the tested main commit to production
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event != 'pull_request' &&
+      github.event.workflow_run.head_branch == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      deployment_id: ${{ steps.promote.outputs.deployment_id }}
+      deployment_url: ${{ steps.promote.outputs.deployment_url }}
+      sha: ${{ steps.promote.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Require the Vercel token secret
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          if [ -z "$VERCEL_TOKEN" ]; then
+            echo "::error title=Missing VERCEL_TOKEN::Add a Vercel access token as the GitHub repo secret VERCEL_TOKEN (Vercel -> Account Settings -> Tokens). Production stays on the last good deployment until it exists."
+            exit 1
+          fi
+      - name: Create the production deployment and wait for the live alias
+        id: promote
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          DEPLOY_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: npx tsx scripts/deploy/promote.ts
+
+  verify:
+    name: Verify · live smoke on www.robodeebo.online
+    needs: promote
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Live smoke against production
+        env:
+          SMOKE_BASE_URL: ${{ env.LIVE_URL }}
+        run: npx tsx scripts/deploy/live-smoke.ts --base-url "$SMOKE_BASE_URL" --attempts 3 --delay-ms 15000 --report reports/smoke-live.json
+      - name: Upload smoke report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-live-report
+          path: reports/smoke-live.json
+          if-no-files-found: ignore
+
+  rollback:
+    name: Roll back · restore the last good deployment when live smoke fails
+    needs: [promote, verify]
+    if: >-
+      always() &&
+      needs.promote.result == 'success' &&
+      needs.verify.result != 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Read the newest good-deployment record from main
+        run: |
+          git fetch origin main
+          git show origin/main:deploy/good-deployments.json > "$RUNNER_TEMP/good-deployments.json" || cp deploy/good-deployments.json "$RUNNER_TEMP/good-deployments.json"
+      - name: Download the smoke report
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: smoke-live-report
+          path: reports
+      - name: Roll back to the last deployment that passed smoke
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          FAILED_DEPLOYMENT_ID: ${{ needs.promote.outputs.deployment_id }}
+          FAILED_SHA: ${{ needs.promote.outputs.sha }}
+        run: |
+          npx tsx scripts/deploy/rollback.ts \
+            --failed-id "$FAILED_DEPLOYMENT_ID" \
+            --failed-sha "$FAILED_SHA" \
+            --record "$RUNNER_TEMP/good-deployments.json" \
+            --smoke-report reports/smoke-live.json
+
+  record:
+    name: Record · save the verified deployment as last good
+    needs: [promote, verify]
+    if: >-
+      success() &&
+      needs.promote.result == 'success' &&
+      needs.verify.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      DEPLOYMENT_ID: ${{ needs.promote.outputs.deployment_id }}
+      DEPLOY_SHA: ${{ needs.promote.outputs.sha }}
+      DEPLOYMENT_URL: ${{ needs.promote.outputs.deployment_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Add the verified deployment to the good-deployment record
+        run: npx tsx scripts/deploy/record-good.ts
+      - name: Commit the record to main
+        run: |
+          git config user.name "laws-the-boss3200"
+          git config user.email "gregorylawson3two@gmail.com"
+          if git diff --quiet -- deploy/good-deployments.json; then
+            echo "Record already current."
+            exit 0
+          fi
+          git add deploy/good-deployments.json
+          git commit -m "chore(deploy): record verified production deployment ${DEPLOYMENT_ID} [skip ci]"
+          for attempt in 1 2 3; do
+            if git push origin HEAD:main; then
+              echo "Record pushed to main."
+              exit 0
+            fi
+            git pull --rebase origin main
+          done
+          echo "::error title=Record push failed::Could not push deploy/good-deployments.json to main."
+          exit 1

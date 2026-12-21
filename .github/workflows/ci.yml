@@ -1,9 +1,13 @@
 name: CI · security gates
 
+# TEST stage of the self-running pipeline. Runs every check on every pull
+# request and on every push to main. A green `verify` job is the signal that
+# .github/workflows/deploy.yml waits for before it promotes a main commit.
 on:
+  pull_request:
   push:
     branches: [main]
-  pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -14,9 +18,9 @@ concurrency:
 
 jobs:
   verify:
-    name: Typecheck, tests, threat-detection benchmark
+    name: Test · lint, typecheck, tests, security bench, build
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
