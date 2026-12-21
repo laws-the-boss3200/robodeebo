@@ -7,7 +7,6 @@ const nextConfig: NextConfig = {
     return {
       beforeFiles: [
         { source: "/", destination: "/index.html" },
-        { source: "/scan", destination: "/scan.html" },
         { source: "/ecosystem", destination: "/ecosystem.html" },
         { source: "/privacy", destination: "/privacy.html" },
         { source: "/threat-engine", destination: "/threat-engine.html" },
@@ -22,7 +21,6 @@ const nextConfig: NextConfig = {
     // Old .html URLs keep working, permanently redirected, so nothing 404s.
     return [
       { source: "/index.html", destination: "/", statusCode: 301 },
-      { source: "/scan.html", destination: "/scan", statusCode: 301 },
       { source: "/ecosystem.html", destination: "/ecosystem", statusCode: 301 },
       { source: "/privacy.html", destination: "/privacy", statusCode: 301 },
       { source: "/threat-engine.html", destination: "/threat-engine", statusCode: 301 },
