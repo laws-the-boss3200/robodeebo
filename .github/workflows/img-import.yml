@@ -1,0 +1,44 @@
+name: img-import
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+      - name: Fetch the five approved images and verify SHA-256
+        run: |
+          set -euo pipefail
+          mkdir -p public/img
+          curl -fsSL --retry 3 -o public/img/IMG_1888.png "https://6e5a40dd9362fb315de7ecbaad2ca12b.r2.cloudflarestorage.com/freebuff-cloud-prod/artifacts/2f3517863f8a5ab4a28a1dd44d50677da79e7c6b35b5c82d10bb46c8f77c13d3/01a298a1-cdb3-7d49-9bfe-a60e4d90dc73/assets/20d3cedefa9bfb00f5d5bf9bc3a7ec218dc66b9952aa3f8138a2fef48de7eaee.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=6e87359b587aa6153ddb49aab6a54cf0%2F20261221%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261221T133242Z&X-Amz-Expires=600&X-Amz-Signature=04a888cbf8c3bf96ec7ac742fb916d2c8ecee4287641b1467a91e1c44a5853c4&X-Amz-SignedHeaders=host&x-id=GetObject"
+          curl -fsSL --retry 3 -o public/img/IMG_1887.png "https://6e5a40dd9362fb315de7ecbaad2ca12b.r2.cloudflarestorage.com/freebuff-cloud-prod/artifacts/2f3517863f8a5ab4a28a1dd44d50677da79e7c6b35b5c82d10bb46c8f77c13d3/01a298a1-cdb3-7d49-9bfe-a60e4d90dc73/assets/fbc69ddc870be25bbdae18131374298311723096f5c05533e546d39626115b6d.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=6e87359b587aa6153ddb49aab6a54cf0%2F20261221%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261221T133242Z&X-Amz-Expires=600&X-Amz-Signature=75a4a5a15464163ba137cdc949059f1c24aff82bbb294ac961cc15632d475582&X-Amz-SignedHeaders=host&x-id=GetObject"
+          curl -fsSL --retry 3 -o public/img/IMG_1886.png "https://6e5a40dd9362fb315de7ecbaad2ca12b.r2.cloudflarestorage.com/freebuff-cloud-prod/artifacts/2f3517863f8a5ab4a28a1dd44d50677da79e7c6b35b5c82d10bb46c8f77c13d3/01a298a1-cdb3-7d49-9bfe-a60e4d90dc73/assets/4b2d6a961e9d0dd5e60d41deb42edaefb2bf7f8a57b39ae1a1384e38bd07a6c4.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=6e87359b587aa6153ddb49aab6a54cf0%2F20261221%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261221T133242Z&X-Amz-Expires=600&X-Amz-Signature=f376ad2c57eac5c915efe255a183bbb14d4ca8239dd78a6acf868a3f7f3baabc&X-Amz-SignedHeaders=host&x-id=GetObject"
+          curl -fsSL --retry 3 -o public/img/IMG_1885.png "https://6e5a40dd9362fb315de7ecbaad2ca12b.r2.cloudflarestorage.com/freebuff-cloud-prod/artifacts/2f3517863f8a5ab4a28a1dd44d50677da79e7c6b35b5c82d10bb46c8f77c13d3/01a298a1-cdb3-7d49-9bfe-a60e4d90dc73/assets/5f8f62760301a172d27baad24e1257002abedd4e2a853247551e71a239ce1b1b.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=6e87359b587aa6153ddb49aab6a54cf0%2F20261221%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261221T133242Z&X-Amz-Expires=600&X-Amz-Signature=416022561e3938595d1c79bdfea8b0f85783e6a6a3be2e1aa2052a4d2c22f7bf&X-Amz-SignedHeaders=host&x-id=GetObject"
+          curl -fsSL --retry 3 -o public/img/IMG_1884.jpeg "https://6e5a40dd9362fb315de7ecbaad2ca12b.r2.cloudflarestorage.com/freebuff-cloud-prod/artifacts/2f3517863f8a5ab4a28a1dd44d50677da79e7c6b35b5c82d10bb46c8f77c13d3/01a298a1-cdb3-7d49-9bfe-a60e4d90dc73/assets/9686ffa6a4de7bd355f3a79c411e5cbc285cd763977743be563a9e1b043cfc52.jpg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=6e87359b587aa6153ddb49aab6a54cf0%2F20261221%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261221T133242Z&X-Amz-Expires=600&X-Amz-Signature=4e4a3bcb8ea7dacf8edff03923d08a4d982bff4a1f6b7e0f7d8afff278bf059f&X-Amz-SignedHeaders=host&x-id=GetObject"
+          sha256sum -c <<'SUMS'
+          20d3cedefa9bfb00f5d5bf9bc3a7ec218dc66b9952aa3f8138a2fef48de7eaee  public/img/IMG_1888.png
+          fbc69ddc870be25bbdae18131374298311723096f5c05533e546d39626115b6d  public/img/IMG_1887.png
+          4b2d6a961e9d0dd5e60d41deb42edaefb2bf7f8a57b39ae1a1384e38bd07a6c4  public/img/IMG_1886.png
+          5f8f62760301a172d27baad24e1257002abedd4e2a853247551e71a239ce1b1b  public/img/IMG_1885.png
+          9686ffa6a4de7bd355f3a79c411e5cbc285cd763977743be563a9e1b043cfc52  public/img/IMG_1884.jpeg
+          SUMS
+      - name: Commit the images, drop this workflow, push main
+        env:
+          GIT_AUTHOR_NAME: laws-the-boss3200
+          GIT_AUTHOR_EMAIL: gregorylawson3two@gmail.com
+          GIT_COMMITTER_NAME: laws-the-boss3200
+          GIT_COMMITTER_EMAIL: gregorylawson3two@gmail.com
+        run: |
+          set -euo pipefail
+          git rm -q .github/workflows/img-import.yml
+          git add public/img
+          git commit -m "feat(site): add the five approved images"
+          git push origin HEAD:main

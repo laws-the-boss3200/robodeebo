@@ -57,7 +57,7 @@ describe("navigation and links", () => {
     const links = [...LANDING.matchAll(/href="([^"]+)"/g)].map((m) => m[1]!).filter((h) => !/^(#|mailto:|https?:)/.test(h));
     const exists = (href: string) => {
       const clean = href.replace(/\/$/, "") || "/";
-      if (clean === "/" || clean === "/dashboard" || clean === "/login" || clean === "/signup" || clean === "/threat-engine" || clean === "/privacy" || clean === "/ecosystem") return true;
+      if (clean === "/" || clean === "/dashboard" || clean === "/login" || clean === "/signup" || clean === "/threat-engine" || clean === "/privacy" || clean === "/ecosystem" || clean === "/scan") return true;
       const file = clean.startsWith("/") ? `public${clean}` : `public/${clean}`;
       return existsSync(join(root, file));
     };
@@ -98,6 +98,96 @@ describe("review wording", () => {
   it("never renders a new-device confirmation link on the login page", () => {
     expect(AUTH_FORM).not.toContain("confirmUrl");
     expect(AUTH_FORM).not.toContain("device/confirm");
+  });
+});
+
+describe("public link scanner", () => {
+  const SCAN = read("public/scan.html");
+
+  it("puts the scanner on the homepage with the approved title and hero copy", () => {
+    expect(LANDING).toContain("<title>Robo Deebo — link scanner and Gmail phishing guard</title>");
+    expect(LANDING).toContain("Paste the link. See the trap before you click.");
+    expect(LANDING).toContain("Paste any link");
+    expect(LANDING).toContain("Scan it");
+    expect(LANDING).toContain("Free. No account. Nothing you scan is stored with your identity.");
+    expect(LANDING).toContain("bit.ly/free-gift-card-claim");
+    expect(LANDING).toContain("data-scan-form");
+    expect(LANDING).toContain("data-verdict-card");
+    expect(LANDING).toContain("data-scan-ticker");
+    expect(LANDING).toContain('src="scan.js"');
+    expect(LANDING).toContain('href="scan.css"');
+  });
+
+  it("keeps the homepage sections in blueprint order", () => {
+    const order = [
+      "Paste the link. See the trap before you click.",
+      "RECENT SCANS",
+      "Six checks. One plain verdict.",
+      "Safe, Caution or Avoid.",
+      "The same brain, watching your mail.",
+      "From signal to resolution.",
+      "Your mail is not the product.",
+      "Scan links free. Inbox guard free for now.",
+      "Before you paste a link",
+      "Run every link through it before you click.",
+    ];
+    let last = -1;
+    for (const marker of order) {
+      const at = LANDING.indexOf(marker);
+      expect(at, `missing or out of order: ${marker}`).toBeGreaterThan(last);
+      last = at;
+    }
+  });
+
+  it("names the six checks and the three verdicts", () => {
+    for (const check of ["Real destination", "Domain age", "WHOIS signals", "Reputation", "Lookalike check", "Connection"]) {
+      expect(LANDING).toContain(check);
+    }
+    expect(LANDING).toContain("Google Safe Browsing");
+    expect(LANDING).toContain("URLhaus");
+    expect(LANDING).toMatch(/never calls a link safe when it could not check it/i);
+    expect(LANDING).toContain("No card on file today.");
+    expect(LANDING).toContain("Inbox guard Pro");
+    expect(LANDING).toContain("Join the waitlist");
+  });
+
+  it("serves /scan and redirects the old .html path", () => {
+    expect(existsSync(join(root, "public/scan.html"))).toBe(true);
+    expect(NEXT_CONFIG).toContain('source: "/scan", destination: "/scan.html"');
+    expect(NEXT_CONFIG).toContain('source: "/scan.html", destination: "/scan", statusCode: 301');
+    expect(SCAN).toContain("data-scan-form");
+    expect(SCAN).toContain("Six checks. One plain verdict.");
+    expect(SCAN).toContain('rel="canonical" href="https://www.robodeebo.online/scan"');
+    expect(read("public/sitemap.xml")).toContain("<loc>https://www.robodeebo.online/scan</loc>");
+  });
+
+  it("has FAQPage JSON-LD that parses and matches the visible FAQ", () => {
+    const match = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(LANDING);
+    expect(match).not.toBeNull();
+    const data = JSON.parse(match![1]!) as { "@type": string; mainEntity: { name: string }[] };
+    expect(data["@type"]).toBe("FAQPage");
+    expect(data.mainEntity.map((q) => q.name)).toEqual([
+      "How fast is a scan?",
+      "Do you keep the links I paste?",
+      "What is a Caution verdict for?",
+      "Does the scanner share my mail data?",
+      "What does Robo Deebo cost?",
+    ]);
+    for (const q of data.mainEntity) expect(LANDING).toContain(`<summary>${q.name}</summary>`);
+  });
+
+  it("uses only the five approved images, and no other picture or drawn logo", () => {
+    const approved = ["IMG_1884.jpeg", "IMG_1885.png", "IMG_1886.png", "IMG_1887.png", "IMG_1888.png"];
+    for (const name of approved) {
+      expect(existsSync(join(root, "public/img", name)), name).toBe(true);
+      expect(LANDING, name).toContain(`img/${name}`);
+    }
+    const srcs = [...LANDING.matchAll(/<img[^>]+src="([^"]+)"/g)].map((m) => m[1]!).sort();
+    expect(srcs).toEqual(approved.map((n) => `img/${n}`));
+    for (const page of [LANDING, SCAN]) {
+      expect(page).not.toMatch(/robo-deebo-\d|porch-night|<svg/i);
+    }
+    expect(read("public/scan.css")).toContain("url(\"img/IMG_1887.png\")");
   });
 });
 
