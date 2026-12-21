@@ -6,6 +6,7 @@ const root = join(__dirname, "..");
 const read = (path: string) => readFileSync(join(root, path), "utf8");
 
 const LANDING = read("public/index.html");
+const SCAN = read("public/scan.html");
 const PRIVACY = read("public/privacy.html");
 const ENGINE = read("public/threat-engine.html");
 const ECOSYSTEM = read("public/ecosystem.html");
@@ -47,6 +48,18 @@ describe("going live copy", () => {
 });
 
 describe("navigation and links", () => {
+  it("has a public scan route with the blueprint title and FAQ schema", () => {
+    expect(SCAN).toContain('rel="canonical" href="https://www.robodeebo.online/scan"');
+    expect(SCAN).toContain("data-scan-form");
+    expect(SCAN).toContain("scan.js");
+    expect(LANDING).toContain("<title>Robo Deebo — link scanner and Gmail phishing guard</title>");
+    expect(LANDING).toContain('"@type": "FAQPage"');
+    expect(LANDING).toContain("Paste the link. See the trap before you click.");
+    expect(NEXT_CONFIG).toContain('source: "/scan"');
+    expect(NEXT_CONFIG).toContain('source: "/scan.html"');
+    expect(read("public/sitemap.xml")).toContain("/scan");
+  });
+
   it("has a threat engine page instead of a dead link", () => {
     expect(existsSync(join(root, "public/threat-engine.html"))).toBe(true);
     expect(LANDING).toContain('href="/threat-engine"');
@@ -57,7 +70,7 @@ describe("navigation and links", () => {
     const links = [...LANDING.matchAll(/href="([^"]+)"/g)].map((m) => m[1]!).filter((h) => !/^(#|mailto:|https?:)/.test(h));
     const exists = (href: string) => {
       const clean = href.replace(/\/$/, "") || "/";
-      if (clean === "/" || clean === "/dashboard" || clean === "/login" || clean === "/signup" || clean === "/threat-engine" || clean === "/privacy" || clean === "/ecosystem") return true;
+      if (clean === "/" || clean === "/dashboard" || clean === "/login" || clean === "/signup" || clean === "/threat-engine" || clean === "/privacy" || clean === "/ecosystem" || clean === "/scan") return true;
       const file = clean.startsWith("/") ? `public${clean}` : `public/${clean}`;
       return existsSync(join(root, file));
     };
@@ -110,7 +123,7 @@ describe("search visibility", () => {
   });
 
   it("has canonical and Open Graph tags on every public page", () => {
-    for (const page of [LANDING, PRIVACY, ENGINE, ECOSYSTEM]) {
+    for (const page of [LANDING, SCAN, PRIVACY, ENGINE, ECOSYSTEM]) {
       expect(page).toContain('rel="canonical" href="https://www.robodeebo.online');
       expect(page).toContain('property="og:url"');
       expect(page).toContain('property="og:title"');
