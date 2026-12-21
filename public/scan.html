@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Robo Deebo — link scanner and Gmail phishing guard</title>
+  <meta name="description" content="Paste any link and get Safe, Caution or Avoid in under 3 seconds, with the reasons listed. Free, no account." />
+  <meta name="theme-color" content="#0A0A0B" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="scan.css" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="canonical" href="https://www.robodeebo.online/scan" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://www.robodeebo.online/scan" />
+  <meta property="og:site_name" content="Robo Deebo" />
+  <meta property="og:title" content="Robo Deebo — link scanner and Gmail phishing guard" />
+  <meta property="og:description" content="Paste any link. See the trap before you click. Safe, Caution or Avoid in under 3 seconds." />
+  <meta property="og:image" content="https://www.robodeebo.online/img/robo-deebo-1024.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Robo Deebo — link scanner and Gmail phishing guard" />
+  <meta name="twitter:description" content="Paste any link. See the trap before you click. Safe, Caution or Avoid in under 3 seconds." />
+</head>
+<body>
+  <header class="nav">
+    <a class="brand" href="/">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 64 64" width="22" height="22"><rect x="8" y="14" width="48" height="40" rx="13" fill="#3d4354"/><rect x="4" y="26" width="6" height="14" rx="3" fill="#2f3542"/><rect x="54" y="26" width="6" height="14" rx="3" fill="#2f3542"/><rect x="30" y="4" width="4" height="10" rx="2" fill="#2f3542"/><circle cx="32" cy="6" r="4" fill="#B08D3C"/><rect x="15" y="24" width="34" height="14" rx="7" fill="#0A0A0B"/><circle cx="24.5" cy="31" r="3.2" fill="#B08D3C"/><circle cx="39.5" cy="31" r="3.2" fill="#B08D3C"/><rect x="24" y="44" width="16" height="3" rx="1.5" fill="#2a2e3a"/></svg></span>
+      <span class="brand-name">ROBO DEEBO</span>
+    </a>
+    <nav class="nav-links" aria-label="Main">
+      <a href="/scan" class="active">Scan</a>
+      <a href="/#inbox">Inbox guard</a>
+      <a href="/threat-engine">Threat engine</a>
+      <a href="/#pricing">Pricing</a>
+    </nav>
+    <a class="btn btn-primary nav-cta" href="/dashboard">Open dashboard</a>
+  </header>
+
+  <main>
+    <section class="hero scan-page-hero">
+      <div class="wrap hero-scan">
+        <span class="pill">Free link scanner · no account</span>
+        <h1>Paste the link. See the trap before you click.</h1>
+        <p class="hero-lead">
+          Deebo unwinds the link, checks where it really goes, looks at domain age and WHOIS,
+          and runs it past two reputation sources. You get Safe, Caution or Avoid in under
+          3 seconds, with the reasons listed.
+        </p>
+
+        <div class="scanner" id="scan">
+          <form class="scan-form" data-scan-form novalidate>
+            <label class="sr-only" for="scan-url">Link to scan</label>
+            <input id="scan-url" data-scan-input type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste any link" aria-describedby="scan-hint scan-error" />
+            <button type="submit" class="btn btn-primary" data-scan-button>Scan it</button>
+          </form>
+          <p class="scan-hint" id="scan-hint" data-scan-hint>Free. No account. Nothing you scan is stored with your identity.</p>
+          <p class="scan-error" id="scan-error" data-scan-error role="alert" hidden></p>
+          <div class="scan-progress" data-scan-progress hidden>
+            <span class="scan-spinner" aria-hidden="true"></span>
+            <span data-scan-progress-text>Checking redirects, WHOIS, reputation and certificate…</span>
+            <span class="mono" data-scan-elapsed>0.0s</span>
+          </div>
+          <div class="verdict-card" data-verdict-card hidden aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section alt">
+      <div class="wrap">
+        <p class="eyebrow">WHAT THE SCAN CHECKS</p>
+        <h2>Six checks. One plain verdict.</h2>
+        <div class="cards three check-cards">
+          <article class="card"><span class="policy-num static-num">01</span><h3>Real destination</h3><p>Percent-encoding, HTML entities, nested redirects and shorteners are unwound to where the link actually lands.</p></article>
+          <article class="card"><span class="policy-num static-num">02</span><h3>Domain age</h3><p>WHOIS creation date over RDAP. New domains get flagged.</p></article>
+          <article class="card"><span class="policy-num static-num">03</span><h3>WHOIS signals</h3><p>Registrar, privacy shield and recent transfer.</p></article>
+          <article class="card"><span class="policy-num static-num">04</span><h3>Reputation</h3><p>Checked against Google Safe Browsing and URLhaus.</p></article>
+          <article class="card"><span class="policy-num static-num">05</span><h3>Lookalike check</h3><p>Typos, swapped letters and brand names on the wrong domain.</p></article>
+          <article class="card"><span class="policy-num static-num">06</span><h3>Connection</h3><p>HTTPS and certificate sanity. A padlock alone earns nothing.</p></article>
+        </div>
+        <p class="scan-rule">If a source cannot answer, the verdict says so. Deebo never calls a link safe when it could not check it.</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap">
+        <p class="eyebrow">VERDICTS</p>
+        <h2>Safe, Caution or Avoid.</h2>
+        <div class="cards three verdict-legend">
+          <article class="card verdict-safe"><span class="chip chip-safe">Safe</span><p>All checks clean. Low risk. Still look at what a site asks for before you type.</p></article>
+          <article class="card verdict-caution"><span class="chip chip-caution">Caution</span><p>One or two weak signals, or a check that could not answer. Use it only if you know the sender, and never enter card or login details.</p></article>
+          <article class="card verdict-avoid"><span class="chip chip-avoid">Avoid</span><p>A hard red flag. Do not open it. Do not enter anything. If you already did, change that password now.</p></article>
+        </div>
+        <p class="scan-rule">Every verdict shows the checks and the evidence behind it. No mystery score.</p>
+        <div class="center">
+          <a class="btn btn-secondary" href="/">Back to the inbox guard</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="chain-strip" aria-hidden="true"></div>
+  <footer class="footer">
+    <div class="wrap footer-bottom">
+      <span>Robo Deebo. All rights reserved.</span>
+      <span><a href="/privacy">Privacy Policy</a> · <a href="/threat-engine">Threat engine</a></span>
+    </div>
+  </footer>
+  <script src="scan.js"></script>
+</body>
+</html>
