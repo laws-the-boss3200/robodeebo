@@ -5,11 +5,12 @@ export const EXPECTED_TITLE = "Robo Deebo — link scanner and Gmail phishing gu
 export const HARMLESS_URL = "https://example.com";
 export const PHISHING_URL = "https://testsafebrowsing.appspot.com/s/phishing.html";
 export const APPROVED_IMAGES = [
-  "/img/IMG_1884.jpeg",
-  "/img/IMG_1885.png",
-  "/img/IMG_1886.png",
-  "/img/IMG_1887.png",
-  "/img/IMG_1888.png",
+  "/img/IMG_1884-832.webp",
+  "/img/IMG_1885-832.webp",
+  "/img/IMG_1886-1248.webp",
+  "/img/IMG_1887-832.webp",
+  "/img/IMG_1888-832.webp",
+  "/img/og-image.jpg",
 ];
 
 export type SmokeCheckResult = { name: string; ok: boolean; detail: string };

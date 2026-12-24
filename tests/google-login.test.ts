@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { GET as googleGET } from "@/app/api/auth/google/route";
+import { GET as connectGET } from "@/app/api/mail/connect/route";
 import { GET as callbackGET } from "@/app/api/mail/callback/route";
+import { signUp } from "@/lib/workspace/auth";
 import { GET as sessionGET } from "@/app/api/auth/session/route";
 import { signLoginState, signState, verifyState, verifyStateFull } from "@/lib/workspace/oauthstate";
 import { __resetMemoryForTests } from "@/lib/mesh";
@@ -224,5 +226,55 @@ describe("Google login through /api/mail/callback", () => {
     const target = new URL(res.headers.get("location")!);
     expect(target.pathname).toBe("/dashboard");
     expect(target.searchParams.get("mail_error")).toBe("session");
+  });
+});
+
+describe("Gmail connect through the shared callback", () => {
+  it("attaches the mailbox for a signed-in user and keeps the session", async () => {
+    const signup = await signUp(
+      { store: getStore() },
+      { name: "Ada", email: "gmail.user@example.com", password: "correct horse battery", deviceId: "device-connect-1", deviceLabel: UA, ipKey: "ip-connect" },
+    );
+    expect(signup.ok).toBe(true);
+    if (!signup.ok) return;
+    const sessionCookie = `deebo_session=${signup.token}; deebo_device=${signup.deviceId}`;
+
+    const connectRes = await connectGET(
+      new NextRequest("http://localhost/api/mail/connect", { headers: { cookie: sessionCookie, "x-real-ip": "198.51.100.71", "user-agent": UA } }),
+    );
+    expect(connectRes.status).toBe(303);
+    const location = new URL(connectRes.headers.get("location")!);
+    expect(`${location.origin}${location.pathname}`).toBe("https://accounts.google.com/o/oauth2/v2/auth");
+    expect(location.searchParams.get("redirect_uri")).toBe(REDIRECT);
+    expect(location.searchParams.get("scope")).toContain("https://www.googleapis.com/auth/gmail.readonly");
+    expect(location.searchParams.get("access_type")).toBe("offline");
+    expect(location.searchParams.get("prompt")).toBe("consent");
+    const state = location.searchParams.get("state")!;
+    expect(await verifyState(state)).toBe(signup.account.id);
+    expect((await verifyStateFull(state))?.intent).toBe("mail");
+    const oauth = cookiesOf(connectRes).deebo_oauth;
+    expect(oauth).toBeTruthy();
+
+    stubGoogle("gmail.user@example.com", "https://www.googleapis.com/auth/gmail.readonly openid email");
+    const callbackRes = await callbackGET(
+      new NextRequest(`http://localhost/api/mail/callback?code=auth-code&state=${encodeURIComponent(state)}`, {
+        headers: { cookie: `${sessionCookie}; deebo_oauth=${encodeURIComponent(oauth)}`, "x-real-ip": "198.51.100.72", "user-agent": UA },
+      }),
+    );
+    expect(callbackRes.status).toBe(303);
+    const target = new URL(callbackRes.headers.get("location")!);
+    expect(target.pathname).toBe("/dashboard");
+    expect(target.searchParams.get("mail")).toBe("connected");
+
+    const session = await sessionGET(sessionRequest({ deebo_session: signup.token, deebo_device: signup.deviceId }));
+    expect(session.status).toBe(200);
+    const body = (await session.json()) as { signedIn: boolean; account: { id: string } };
+    expect(body.signedIn).toBe(true);
+    expect(body.account.id).toBe(signup.account.id);
+
+    const mailbox = await getStore().mailAccountForUser(signup.account.id);
+    expect(mailbox?.provider).toBe("gmail");
+    expect(mailbox?.email).toBe("gmail.user@example.com");
+    expect((await getStore().activityForUser(signup.account.id)).map((row) => row.action)).toContain("mail.connected");
   });
 });

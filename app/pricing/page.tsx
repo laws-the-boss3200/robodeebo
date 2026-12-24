@@ -9,10 +9,10 @@ import { getStore } from "@/lib/workspace/store";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Pro · Robo Deebo",
-  description: "Robo Deebo Pro: more mailboxes, longer history and API access.",
+  title: "Inbox guard Pro · Robo Deebo",
+  description: "Robo Deebo Inbox guard Pro: more mailboxes, longer history and API access.",
   alternates: { canonical: "/pricing" },
-  openGraph: { url: `${SITE_URL}/pricing`, title: "Pro · Robo Deebo" },
+  openGraph: { url: `${SITE_URL}/pricing`, title: "Inbox guard Pro · Robo Deebo" },
 };
 
 const INCLUDES = [
@@ -43,8 +43,8 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
       <a href={session ? "/dashboard" : "/"} className="mb-8 inline-flex min-h-11 items-center text-sm font-extrabold tracking-wide">
         ← ROBO DEEBO
       </a>
-      <h1 className="text-2xl font-bold">Pro</h1>
-      <p className="mt-1 text-sm text-dim">Everything in Watched, with room to grow.</p>
+      <h1 className="text-2xl font-bold">Inbox guard Pro</h1>
+      <p className="mt-1 text-sm text-dim">Everything in Inbox guard, with room to grow.</p>
 
       {canceled && (
         <p className="mt-6 rounded-xl border border-gold/40 bg-wine px-3 py-2 text-sm text-goldHi">
@@ -81,7 +81,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
           ) : activeUntil ? (
             <div className="space-y-3">
               <p className="rounded-lg border border-safe/40 bg-safe/10 px-3 py-2 text-sm text-safe">
-                Pro is active until {formatDay(activeUntil)}.
+                Inbox guard Pro is active until {formatDay(activeUntil)}.
               </p>
               {paypalConfigured() && <BuyPro label={`Add another ${PRO_DAYS} days — $${PRO_PRICE_USD}`} />}
             </div>

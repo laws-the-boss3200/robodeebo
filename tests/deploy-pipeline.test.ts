@@ -236,7 +236,8 @@ describe("live smoke checks", () => {
         return;
       }
       if (APPROVED_IMAGES.includes(path)) {
-        send(200, path.endsWith(".png") ? "image/png" : "image/jpeg", "x");
+        const type = path.endsWith(".webp") ? "image/webp" : path.endsWith(".avif") ? "image/avif" : path.endsWith(".png") ? "image/png" : "image/jpeg";
+        send(200, type, "x");
         return;
       }
       send(404, "text/plain", "not found");
@@ -253,8 +254,8 @@ describe("live smoke checks", () => {
     phishingVerdict = "avoid";
     const report = await runLiveSmoke({ baseUrl: base });
     expect(report.ok).toBe(true);
-    expect(report.checks).toHaveLength(13);
-    expect(report.passed).toBe(13);
+    expect(report.checks).toHaveLength(14);
+    expect(report.passed).toBe(14);
     expect(report.failed).toBe(0);
     expect(report.checks.some((check) => check.name.includes(HARMLESS_URL))).toBe(true);
     expect(report.checks.some((check) => check.name.includes(PHISHING_URL))).toBe(true);
