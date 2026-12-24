@@ -18,7 +18,8 @@
 /* Brand mark: the visor crop of the approved helmet image. */
 .brand-mark.visor {
   width: 28px; height: 28px; border-radius: 50%;
-  background-image: url("img/IMG_1887.png");
+  background-image: url("img/IMG_1887-400.webp");
+  background-image: image-set(url("img/IMG_1887-400.avif") type("image/avif"), url("img/IMG_1887-400.webp") type("image/webp"));
   background-repeat: no-repeat;
   background-size: 460% auto;
   background-position: 50% 33%;
@@ -172,7 +173,7 @@
   position: relative; margin: 0; width: 100%; border-radius: 12px; overflow: hidden;
   border: 1px solid var(--border-strong); background: #0a0a0b; aspect-ratio: 3 / 4; max-height: 560px;
 }
-.inbox-visual > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 28%; }
+.inbox-visual img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 28%; }
 .inbox-visual::after {
   content: ""; position: absolute; inset: 0; pointer-events: none;
   background: linear-gradient(180deg, rgba(10, 10, 11, 0.18) 0%, rgba(10, 10, 11, 0) 38%, rgba(10, 10, 11, 0.94) 100%);

@@ -176,18 +176,53 @@ describe("public link scanner", () => {
     for (const q of data.mainEntity) expect(LANDING).toContain(`<summary>${q.name}</summary>`);
   });
 
-  it("uses only the five approved images, and no other picture or drawn logo", () => {
-    const approved = ["IMG_1884.jpeg", "IMG_1885.png", "IMG_1886.png", "IMG_1887.png", "IMG_1888.png"];
-    for (const name of approved) {
-      expect(existsSync(join(root, "public/img", name)), name).toBe(true);
-      expect(LANDING, name).toContain(`img/${name}`);
+  it("uses only the five approved images as optimized webp/avif, with a jpg social preview", () => {
+    const approved = [
+      ["IMG_1884", [480, 832]],
+      ["IMG_1885", [480, 832]],
+      ["IMG_1886", [640, 1248]],
+      ["IMG_1887", [400, 832]],
+      ["IMG_1888", [480, 832]],
+    ] as const;
+    for (const [base, widths] of approved) {
+      for (const width of widths) {
+        for (const ext of ["webp", "avif"]) {
+          expect(existsSync(join(root, `public/img/${base}-${width}.${ext}`)), `${base}-${width}.${ext}`).toBe(true);
+        }
+      }
+      expect(LANDING).toContain(`img/${base}-`);
     }
+    for (const old of ["IMG_1884.jpeg", "IMG_1885.png", "IMG_1886.png", "IMG_1887.png", "IMG_1888.png"]) {
+      expect(existsSync(join(root, "public/img", old)), `${old} should be removed`).toBe(false);
+    }
+    const fallback = approved.map(([base, widths]) => `img/${base}-${widths[widths.length - 1]}.webp`).sort();
     const srcs = [...LANDING.matchAll(/<img[^>]+src="([^"]+)"/g)].map((m) => m[1]!).sort();
-    expect(srcs).toEqual(approved.map((n) => `img/${n}`));
+    expect(srcs).toEqual(fallback);
+    expect(SCAN).toContain("img/IMG_1888-832.webp");
+    expect(SCAN).toContain("img/IMG_1888-480.avif 480w, img/IMG_1888-832.avif 832w");
+    expect(LANDING).toContain('type="image/avif"');
+    expect(LANDING).toContain('type="image/webp"');
+    expect(LANDING).toContain('property="og:image" content="https://www.robodeebo.online/img/og-image.jpg"');
+    expect(SCAN).toContain('property="og:image" content="https://www.robodeebo.online/img/og-image.jpg"');
+    expect(existsSync(join(root, "public/img/og-image.jpg"))).toBe(true);
     for (const page of [LANDING, SCAN]) {
-      expect(page).not.toMatch(/robo-deebo-\d|porch-night|<svg/i);
+      expect(page).not.toMatch(/robo-deebo-\d|porch-night|<svg|IMG_18\d\d\.(png|jpeg)/i);
     }
-    expect(read("public/scan.css")).toContain("url(\"img/IMG_1887.png\")");
+    const css = read("public/scan.css");
+    expect(css).toContain('url("img/IMG_1887-400.webp")');
+    expect(css).toContain('url("img/IMG_1887-400.avif")');
+    expect(css).not.toContain("IMG_1887.png");
+  });
+});
+
+describe("pricing page matches the homepage plan names", () => {
+  it("names the plans the same way as the homepage", () => {
+    const pricing = read("app/pricing/page.tsx");
+    for (const name of ["Link scanner", "Inbox guard", "Inbox guard Pro"]) expect(LANDING).toContain(name);
+    expect(pricing).toContain("Inbox guard Pro");
+    expect(pricing).toContain("Everything in Inbox guard, with room to grow.");
+    expect(pricing).not.toContain("Everything in Watched");
+    expect(pricing).not.toContain(">Pro</h1>");
   });
 });
 

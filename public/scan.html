@@ -18,12 +18,12 @@
   <meta property="og:site_name" content="Robo Deebo" />
   <meta property="og:title" content="Robo Deebo — link scanner and Gmail phishing guard" />
   <meta property="og:description" content="Paste any link. See the trap before you click. Safe, Caution or Avoid in under 3 seconds." />
-  <meta property="og:image" content="https://www.robodeebo.online/img/IMG_1888.png" />
+  <meta property="og:image" content="https://www.robodeebo.online/img/og-image.jpg" />
   <meta property="og:image:alt" content="Robo Deebo, a black armored officer with a red visor, standing on a wet rooftop at night above city lights" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Robo Deebo — link scanner and Gmail phishing guard" />
   <meta name="twitter:description" content="Paste any link. See the trap before you click. Safe, Caution or Avoid in under 3 seconds." />
-  <meta name="twitter:image" content="https://www.robodeebo.online/img/IMG_1888.png" />
+  <meta name="twitter:image" content="https://www.robodeebo.online/img/og-image.jpg" />
 </head>
 <body>
   <header class="nav">
@@ -42,7 +42,11 @@
 
   <main>
     <section class="hero hero-officer scan-page-hero">
-      <img class="hero-bg" src="img/IMG_1888.png" width="832" height="1248" alt="" aria-hidden="true" fetchpriority="high" decoding="async" />
+      <picture>
+        <source type="image/avif" srcset="img/IMG_1888-480.avif 480w, img/IMG_1888-832.avif 832w" sizes="100vw" />
+        <source type="image/webp" srcset="img/IMG_1888-480.webp 480w, img/IMG_1888-832.webp 832w" sizes="100vw" />
+        <img class="hero-bg" src="img/IMG_1888-832.webp" width="832" height="1248" alt="" aria-hidden="true" fetchpriority="high" decoding="async" />
+      </picture>
       <div class="wrap hero-scan">
         <span class="pill">Free link scanner · no account</span>
         <h1>Paste the link. See the trap before you click.</h1>
