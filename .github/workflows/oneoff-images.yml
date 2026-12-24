@@ -1,0 +1,45 @@
+name: One-off image build
+
+on:
+  push:
+    branches: [fix/homepage-images-pricing-auth]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/homepage-images-pricing-auth
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Apply text patch and build optimized images
+        run: |
+          cat oneoff/patch-00.b64 oneoff/patch-01.b64 oneoff/patch-02.b64 | base64 -d > /tmp/text.patch
+          git apply --whitespace=nowarn /tmp/text.patch
+          npm ci --no-audit --no-fund
+          node scripts/oneoff-generate.cjs
+          rm -f public/img/IMG_1884.jpeg public/img/IMG_1885.png public/img/IMG_1886.png public/img/IMG_1887.png public/img/IMG_1888.png
+      - name: Commit the result to this branch
+        run: |
+          git config user.name "laws-the-boss3200"
+          git config user.email "gregorylawson3two@gmail.com"
+          git rm -q oneoff/patch-00.b64 oneoff/patch-01.b64 oneoff/patch-02.b64 scripts/oneoff-generate.cjs .github/workflows/oneoff-images.yml
+          git add -A
+          git commit -m "perf: optimize homepage images and align pricing copy"
+          for attempt in 1 2 3; do
+            if git push origin HEAD:fix/homepage-images-pricing-auth; then
+              echo "Branch pushed."
+              exit 0
+            fi
+            git pull --rebase origin fix/homepage-images-pricing-auth
+          done
+          echo "::error::push failed"
+          exit 1
