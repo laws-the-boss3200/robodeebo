@@ -1,0 +1,11 @@
+body { min-height: 100vh; background: radial-gradient(ellipse at top, #2a0a10 0%, var(--bg) 55%); }
+.wrap { max-width: 640px; margin: 0 auto; padding: 56px 24px; }
+.eyebrow { margin: 32px 0 6px; color: var(--visor); font-weight: 800; letter-spacing: 0.18em; font-size: 12px; }
+h1 { margin: 0 0 10px; font-size: 32px; line-height: 1.15; }
+.lead { font-size: 16px; color: var(--text); }
+.card { margin-top: 20px; padding: 18px; border-radius: 12px; background: var(--surface); border: 1px solid rgba(227, 38, 47, 0.45); box-shadow: 0 0 24px rgba(227, 38, 47, 0.12); }
+.label { margin: 0; font-size: 11px; font-weight: 800; letter-spacing: 0.14em; color: var(--gold-hi); }
+.url { margin: 4px 0 14px; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 13px; word-break: break-all; }
+.blocked { margin-top: 16px; padding: 10px 12px; border-radius: 8px; background: var(--wine); border: 1px solid var(--border-strong); }
+.actions { display: flex; gap: 12px; margin-top: 22px; flex-wrap: wrap; }
+.small { font-size: 12px; }

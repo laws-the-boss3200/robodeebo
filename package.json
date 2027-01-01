@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "next dev -p 4097",
     "dev:convex": "convex dev",
+    "prebuild": "tsx scripts/pack-extension.ts",
     "build": "next build",
     "start": "next start -p 4097",
     "typecheck": "tsc --noEmit",
@@ -18,7 +19,9 @@
     "check:env": "tsx scripts/check-env.ts",
     "verify": "npm run typecheck && npm run test && npm run bench:security",
     "vercel-build": "tsx scripts/vercel-build.ts",
-    "check:domain": "tsx scripts/check-domain.ts"
+    "check:domain": "tsx scripts/check-domain.ts",
+    "pack:extension": "tsx scripts/pack-extension.ts",
+    "test:extension": "playwright test -c e2e/playwright.config.ts"
   },
   "dependencies": {
     "convex": "^1.49.0",
@@ -30,6 +33,7 @@
   },
   "devDependencies": {
     "@opennextjs/cloudflare": "1.20.20",
+    "@playwright/test": "^1.57.0",
     "@types/node": "^20.17.0",
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",

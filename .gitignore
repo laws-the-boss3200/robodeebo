@@ -18,3 +18,10 @@ backend/node_modules/
 /.wrangler/
 freebuff.open-next.config.ts
 freebuff.wrangler.jsonc
+
+# Browser extension build output (rebuilt by npm run pack:extension / prebuild)
+/.extension-build/
+/.extension-test/
+/public/downloads/
+/test-results/
+/playwright-report/

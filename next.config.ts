@@ -10,6 +10,7 @@ const nextConfig: NextConfig = {
         { source: "/scan", destination: "/scan.html" },
         { source: "/ecosystem", destination: "/ecosystem.html" },
         { source: "/privacy", destination: "/privacy.html" },
+        { source: "/extension", destination: "/extension.html" },
         { source: "/threat-engine", destination: "/threat-engine.html" },
         { source: "/health", destination: "/api/health" },
       ],
@@ -25,6 +26,7 @@ const nextConfig: NextConfig = {
       { source: "/scan.html", destination: "/scan", statusCode: 301 },
       { source: "/ecosystem.html", destination: "/ecosystem", statusCode: 301 },
       { source: "/privacy.html", destination: "/privacy", statusCode: 301 },
+      { source: "/extension.html", destination: "/extension", statusCode: 301 },
       { source: "/threat-engine.html", destination: "/threat-engine", statusCode: 301 },
       { source: "/dashboard.html", destination: "/dashboard", statusCode: 301 },
     ];

@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Robo Deebo</title>
+  <link rel="stylesheet" href="ui.css" />
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><span class="helmet" aria-hidden="true"></span>ROBO DEEBO</div>
+    <span class="muted small">Link guard</span>
+  </header>
+  <div class="visor-line"></div>
+  <main>
+    <button class="btn btn-primary full" id="scan" type="button">Scan this page</button>
+    <section id="result" class="result" hidden aria-live="polite">
+      <div class="row"><span id="verdict" class="chip chip-pending">Checking</span><span id="host" class="muted host"></span></div>
+      <ul id="reasons" class="reasons"></ul>
+      <p id="links" class="muted small"></p>
+    </section>
+    <p id="notice" class="notice" hidden></p>
+    <section class="toggle-row">
+      <label class="toggle">
+        <input type="checkbox" id="autoblock" />
+        <span class="track" aria-hidden="true"><span class="knob"></span></span>
+        <span class="toggle-text"><strong>Auto-block Avoid sites</strong> <span class="tag">PRO</span><br /><span class="muted small">Avoid sites are blocked with no way to proceed.</span></span>
+      </label>
+      <p id="pro-note" class="muted small pro-note" hidden></p>
+    </section>
+  </main>
+  <footer class="foot muted small">Only link addresses are sent to robodeebo.online. <a href="https://www.robodeebo.online/privacy#extension" target="_blank" rel="noopener">Privacy</a></footer>
+  <script src="config.js"></script>
+  <script src="lib/core.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
