@@ -118,6 +118,13 @@ test("overview: signed out explains what needs an account and what does not", as
   await expect(page.getByText("Sign in to see your security score, alerts and history.")).toBeVisible();
   await expect(page.getByRole("link", { name: "password leak check" })).toHaveAttribute("href", "/security/password");
   await expect(page.getByRole("link", { name: "QR scanner" })).toHaveAttribute("href", "/security/qr");
+  // The live-site cop art is on every security page: desktop backdrop, or the phone hero band.
+  const cop = page.locator(testInfo.project.name === "mobile" ? ".cop-band img" : ".cop-bg img");
+  await expect(cop).toBeVisible();
+  await expect(cop).toHaveAttribute("src", "/img/IMG_1888-832.webp");
+  await expect.poll(() => cop.evaluate((img) => (img as HTMLImageElement).complete && (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+  const visorMark = await page.locator(".brand-visor").evaluate((el) => getComputedStyle(el).backgroundImage);
+  expect(visorMark).toContain("IMG_1887-400.webp");
   await shot(page, testInfo, "01-overview-signed-out");
 });
 

@@ -33,11 +33,25 @@ export default function SecurityShell({ children }: { children: React.ReactNode 
   };
 
   return (
-    <div className="min-h-dvh">
-      <header className="sticky top-0 z-30 border-b border-gold/30 bg-night/95 backdrop-blur">
+    <div className="cop-frame min-h-dvh">
+      <div className="cop-bg" aria-hidden="true">
+        <picture>
+          <source type="image/avif" srcSet="/img/IMG_1888-480.avif 480w, /img/IMG_1888-832.avif 832w" sizes="100vw" />
+          <source type="image/webp" srcSet="/img/IMG_1888-480.webp 480w, /img/IMG_1888-832.webp 832w" sizes="100vw" />
+          <img src="/img/IMG_1888-832.webp" width={832} height={1248} alt="" fetchPriority="high" decoding="async" />
+        </picture>
+      </div>
+      <div className="cop-band" aria-hidden="true">
+        <picture>
+          <source type="image/avif" srcSet="/img/IMG_1888-480.avif 480w, /img/IMG_1888-832.avif 832w" sizes="100vw" />
+          <source type="image/webp" srcSet="/img/IMG_1888-480.webp 480w, /img/IMG_1888-832.webp 832w" sizes="100vw" />
+          <img src="/img/IMG_1888-832.webp" width={832} height={1248} alt="" decoding="async" />
+        </picture>
+      </div>
+      <header className="sticky top-0 z-30 border-b border-gold/30 bg-night/85 backdrop-blur">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-3 py-2 sm:px-6">
           <a href="/" className="flex min-h-11 items-center gap-2 whitespace-nowrap font-display tracking-wide text-gold">
-            <span className="inline-block h-2.5 w-2.5 rounded-[2px] bg-wineHi ring-1 ring-gold/70" />
+            <span className="brand-visor" aria-hidden="true" />
             ROBO DEEBO
           </a>
           <nav className="flex items-center gap-1 text-xs sm:gap-3 sm:text-sm" aria-label="Account">
@@ -70,7 +84,7 @@ export default function SecurityShell({ children }: { children: React.ReactNode 
           </div>
         </nav>
       </header>
-      <main className="mx-auto max-w-5xl px-3 py-5 sm:px-6 sm:py-8">{children}</main>
+      <main className="relative z-10 mx-auto max-w-5xl px-3 py-5 sm:px-6 sm:py-8">{children}</main>
     </div>
   );
 }
