@@ -82,6 +82,7 @@ function deps(over: Partial<Parameters<typeof scanUrl>[1]> = {}) {
   return {
     fetchImpl: cleanFetch() as unknown as typeof fetch,
     safeBrowsingKey: "test-key",
+    urlhausAuthKey: "uh-test-key",
     now: NOW,
     whoisLookup: vi.fn(async () => cleanWhois),
     tlsCheck: vi.fn(async () => cleanTls),
@@ -200,6 +201,35 @@ describe("scanUrl", () => {
     expect(result.destination).toBe("https://example.com/");
     expect(result.redFlags).toEqual([]);
     expect(result.notes).toEqual([]);
+  });
+
+  it("skips URLhaus when no Auth-Key is configured, so a clean link is Safe and the skip is stated", async () => {
+    const fetchImpl = urlhaus401Fetch();
+    const result = await scanUrl("https://example.com", deps({ fetchImpl: fetchImpl as unknown as typeof fetch, urlhausAuthKey: "" }));
+    expect(result.verdict).toBe("safe");
+    expect(result.redFlags).toEqual([]);
+    expect(result.notes).toEqual([]);
+    const rep = result.checks.find((c) => c.id === "reputation")!;
+    expect(rep.state).toBe("pass");
+    expect(rep.detail).toBe("Not listed by Google Safe Browsing. URLhaus not configured, skipped");
+    expect(fetchImpl.mock.calls.some((c) => String(c[0]).includes("urlhaus"))).toBe(false);
+  });
+
+  it("is still Caution when URLhaus is skipped but Safe Browsing is not configured", async () => {
+    const result = await scanUrl("https://example.com", deps({ urlhausAuthKey: "", safeBrowsingKey: "" }));
+    expect(result.verdict).toBe("caution");
+    expect(result.notes.join(" ")).toContain("Google Safe Browsing");
+  });
+
+  it("still gives Avoid on a Safe Browsing hit when URLhaus is skipped", async () => {
+    const fetchImpl = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (init?.method === "HEAD") return new Response(null, { status: 200 });
+      const url = String(input);
+      if (url.includes("safebrowsing")) return jsonResponse({ matches: [{ threatType: "MALWARE" }] });
+      return jsonResponse({ error: "Unauthorized" }, 401);
+    });
+    const result = await scanUrl("http://testsafebrowsing.example/s/malware.html", deps({ fetchImpl: fetchImpl as unknown as typeof fetch, urlhausAuthKey: "" }));
+    expect(result.verdict).toBe("avoid");
   });
 
   it("treats a URLhaus 401 as could not check: Caution, no red flag, reported in notes", async () => {
@@ -333,6 +363,61 @@ describe("scanUrl", () => {
     expect(fetchImpl).not.toHaveBeenCalled();
   });
 
+  it("unwinds a tinyurl-style chain when the final hop resets the HEAD request", async () => {
+    const table: Record<string, { status: number; location: string | null }> = {
+      "https://tinyurl.com/2p8x": { status: 301, location: "http://www.fannybatter.example/a.html" },
+      "http://www.fannybatter.example/a.html": { status: 302, location: "https://ww38.fannybatter.example/a.html" },
+    };
+    const fetchImpl = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (init?.method === "HEAD" || init?.method === "GET") {
+        if (url.startsWith("https://ww38.")) {
+          if (init.method === "HEAD") throw new TypeError("fetch failed");
+          return new Response(null, { status: 200 });
+        }
+        const hop = table[url] ?? { status: 200, location: null };
+        return new Response(null, { status: hop.status, headers: hop.location ? { location: hop.location } : {} });
+      }
+      if (url.includes("safebrowsing")) return jsonResponse({});
+      if (url.includes("urlhaus")) return jsonResponse({ query_status: "no_results" });
+      return jsonResponse({});
+    });
+    const result = await scanUrl("https://tinyurl.com/2p8x", deps({ fetchImpl: fetchImpl as unknown as typeof fetch }));
+    expect(result.destination).toBe("https://ww38.fannybatter.example/a.html");
+    expect(result.checks.find((c) => c.id === "destination")!.detail).toContain("2 redirects to ww38.fannybatter.example");
+  });
+
+  it("keeps the redirects already followed when a later hop hangs past its timeout", async () => {
+    const fetchImpl = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (init?.method === "HEAD" || init?.method === "GET") {
+        if (url === "https://short.example/x") return new Response(null, { status: 301, headers: { location: "https://slow.example/landing" } });
+        return new Promise<Response>((_resolve, reject) => {
+          init.signal?.addEventListener("abort", () => reject(Object.assign(new Error("This operation was aborted"), { name: "AbortError" })));
+        });
+      }
+      if (url.includes("safebrowsing")) return jsonResponse({});
+      if (url.includes("urlhaus")) return jsonResponse({ query_status: "no_results" });
+      return jsonResponse({});
+    });
+    const result = await scanUrl("https://short.example/x", deps({ fetchImpl: fetchImpl as unknown as typeof fetch, timeoutMs: 150 }));
+    expect(result.destination).toBe("https://slow.example/landing");
+    expect(result.checks.find((c) => c.id === "destination")!.state).toBe("unknown");
+  });
+
+  it("stops at a redirect to a private address", async () => {
+    const fetchImpl = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (init?.method === "HEAD" || init?.method === "GET") {
+        return new Response(null, { status: 302, headers: { location: "http://169.254.169.254/latest/meta-data" } });
+      }
+      return jsonResponse({});
+    });
+    const result = await scanUrl("https://short.example/meta", deps({ fetchImpl: fetchImpl as unknown as typeof fetch }));
+    expect(result.verdict).toBe("avoid");
+    expect(result.checks[0]!.detail).toMatch(/private or local/i);
+    expect(fetchImpl.mock.calls.some((c) => String(c[0]).includes("169.254"))).toBe(false);
+  });
+
   it("flags a three-hop redirect chain as Caution and reports the real destination", async () => {
     const table: Record<string, { status: number; location: string | null }> = {
       "https://bit.ly/x": { status: 301, location: "https://hop1.example/a" },
@@ -367,6 +452,22 @@ describe("scanUrl", () => {
     const result = await scanUrl("https://example.com", deps({ fetchImpl: hanging as unknown as typeof fetch, timeoutMs: 120 }));
     expect(Date.now() - started).toBeLessThan(2000);
     expect(result.verdict).toBe("caution");
+  });
+
+  it("returns the original scan duration on a cached result", async () => {
+    const slow = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      await new Promise((r) => setTimeout(r, 30));
+      if (init?.method === "HEAD") return new Response(null, { status: 200 });
+      const url = String(input);
+      if (url.includes("urlhaus")) return jsonResponse({ query_status: "no_results" });
+      return jsonResponse({});
+    });
+    const d = deps({ fetchImpl: slow as unknown as typeof fetch });
+    const first = await scanUrl("https://example.com", d);
+    const second = await scanUrl("https://example.com", d);
+    expect(first.elapsedMs).toBeGreaterThanOrEqual(25);
+    expect(second.cached).toBe(true);
+    expect(second.elapsedMs).toBe(first.elapsedMs);
   });
 
   it("caches a result for the same link for an hour", async () => {

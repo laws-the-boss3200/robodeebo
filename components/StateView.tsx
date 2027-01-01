@@ -88,8 +88,8 @@ export default function StateView({ state, transport, error, embedded = false, s
         <h2 className="text-sm font-semibold uppercase tracking-wider text-dim">Firewall monitor</h2>
         <p className="mt-3 text-lg font-semibold" aria-live="polite">
           Build audit:{" "}
-          <span className={audit ? (audit.passed ? "text-safe" : "text-danger") : "text-dim"}>
-            {audit ? (audit.passed ? "Passed" : "Failed") : "unavailable"}
+          <span className={audit ? (audit.passed && audit.checks.length === 0 && audit.detectionRate === 0 ? "text-dim" : audit.passed ? "text-safe" : "text-danger") : "text-dim"}>
+            {audit ? (audit.passed && audit.checks.length === 0 && audit.detectionRate === 0 ? "No checks recorded" : audit.passed ? "Passed" : "Failed") : "unavailable"}
           </span>
           {audit && <span className="ml-2 font-mono text-sm text-dim">{" "}{ago(audit.createdAt, now)}</span>}
         </p>

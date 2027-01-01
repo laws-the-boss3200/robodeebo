@@ -53,6 +53,7 @@ export async function POST(req: NextRequest) {
 
   const result = await scanUrl(input.data.url, {
     safeBrowsingKey: getEnv().GOOGLE_SAFE_BROWSING_API_KEY ?? "",
+    urlhausAuthKey: getEnv().URLHAUS_AUTH_KEY ?? "",
   });
 
   // The pasted URL is returned to the caller only. It is never logged with an address.

@@ -26,6 +26,8 @@ export const envSchema = z
     GOOGLE_CLIENT_SECRET: optionalStr,
     GOOGLE_REDIRECT_URI: optionalUrl,
     GOOGLE_SAFE_BROWSING_API_KEY: optionalStr,
+    // Optional. URLhaus (abuse.ch) Auth-Key; when unset, the scanner skips URLhaus.
+    URLHAUS_AUTH_KEY: optionalStr,
 
     // Breach monitoring, attachment reputation and scheduled rescans
     HIBP_API_KEY: optionalStr,
