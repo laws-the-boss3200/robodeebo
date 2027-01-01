@@ -4,6 +4,7 @@ import { gmailConfiguration } from "@/lib/workspace/mail";
 import { sessionFrom } from "@/lib/workspace/http";
 import { getStore, storeBackend } from "@/lib/workspace/store";
 import { isProActive } from "@/lib/entitlement";
+import { withRole } from "@/lib/owner";
 
 export const dynamic = "force-dynamic";
 
@@ -21,7 +22,7 @@ export async function GET(req: NextRequest) {
   return json({
     ok: true,
     signedIn: true,
-    account: session.account,
+    account: withRole(session.account),
     device: { id: session.session.deviceId, since: session.session.createdAt },
     gmailReady: Boolean(gmailConfiguration()),
     backend: storeBackend(),

@@ -4,6 +4,7 @@ import { sortForInbox } from "@/lib/mail/retention";
 import { velocitySummary } from "@/lib/auth/signin";
 import { AUTH_COOKIES } from "@/lib/workspace/auth";
 import { cookieValue, sessionFrom } from "@/lib/workspace/http";
+import { withRole } from "@/lib/owner";
 import { gmailConfiguration, syncMailbox } from "@/lib/workspace/mail";
 import { getStore, storeBackend } from "@/lib/workspace/store";
 
@@ -37,7 +38,7 @@ export async function GET(req: NextRequest) {
 
   return json({
     ok: true,
-    account: session.account,
+    account: withRole(session.account),
     backend: storeBackend(),
     gmailReady: Boolean(gmailConfiguration()),
     mail: mail ? { email: mail.email, connectedAt: mail.connectedAt, lastSyncAt: mail.lastSyncAt } : null,

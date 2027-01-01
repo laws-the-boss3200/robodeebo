@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { json, rateLimited } from "@/lib/http";
 import { limit } from "@/lib/mesh";
+import { isOwnerEmail, OWNER_EMAIL, ownerAlerts, ownerAlertEmail, withRole } from "@/lib/owner";
 import { pushConfigured } from "@/lib/security/push";
 import { computeSecurityScore, scoreInputFromEvents } from "@/lib/security/score";
 import { RATE_LIMITS } from "@/lib/security/traffic";
@@ -42,9 +43,14 @@ export async function GET(req: NextRequest) {
       title: e.title,
       detail: e.detail,
     }));
+    // Admin access and owner alerts belong to the owner account only. Other accounts never see them.
+    const owner = isOwnerEmail(session.account.email)
+      ? { email: OWNER_EMAIL, role: "admin", alertEmail: ownerAlertEmail(process.env), alerts: ownerAlerts(process.env) }
+      : null;
     return json({
       ok: true,
-      account: { email: session.account.email },
+      account: withRole({ email: session.account.email }),
+      owner,
       backend: storeBackend(),
       generatedAt: Date.now(),
       score: {

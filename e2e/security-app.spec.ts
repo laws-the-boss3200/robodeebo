@@ -178,7 +178,52 @@ test("overview: real events produce a score, alerts and history", async ({ page 
   await expect(alerts).toContainText("Password found in a breach");
   const timeline = page.getByTestId("history-timeline");
   await expect(timeline).toContainText("Extension scan cleared example.com");
+  // A normal account never gets the admin badge or owner alerts.
+  await expect(page.getByTestId("admin-badge")).toHaveCount(0);
+  await expect(page.getByTestId("owner-alerts")).toHaveCount(0);
+  await expect(page.locator("body")).not.toContainText("3twobuilder@gmail.com");
   await shot(page, testInfo, "04-overview-data");
+});
+
+test("overview: the owner account sees the Admin badge and Owner alerts", async ({ page }, testInfo) => {
+  await signup(page);
+  // The API test proves the server gives these fields only to 3twobuilder@gmail.com; here the response is mocked to check the UI.
+  await page.route("**/api/security/overview", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        ok: true,
+        account: { email: "3twobuilder@gmail.com", role: "admin", admin: true },
+        owner: {
+          email: "3twobuilder@gmail.com",
+          role: "admin",
+          alertEmail: "3twobuilder@gmail.com",
+          alerts: [
+            { id: "hibp", severity: "warn", message: "Breach monitoring needs HIBP_API_KEY. Breach checks show as not configured until then." },
+            { id: "cron", severity: "danger", message: "The daily breach cron cannot send push alerts until CRON_SECRET is set on Vercel and Convex." },
+          ],
+        },
+        backend: "memory",
+        generatedAt: Date.now(),
+        score: { score: null, grade: "no_data", gradeLabel: "No data yet", factors: [], explanation: ["The score starts at 100 and subtracts points only for real findings recorded on your account."], hasData: false },
+        inputs: {},
+        alerts: [],
+        timeline: [],
+        totalEvents: 0,
+        configured: { hibp: false, virustotal: false, push: false },
+      }),
+    }),
+  );
+  await page.goto("/security");
+  await expect(page.getByTestId("admin-badge")).toHaveText("Admin");
+  const ownerPanel = page.getByTestId("owner-alerts");
+  await expect(ownerPanel).toContainText("Owner alerts");
+  await expect(ownerPanel).toContainText("Admin access");
+  await expect(ownerPanel).toContainText("Owner account 3twobuilder@gmail.com. Owner alerts go to 3twobuilder@gmail.com.");
+  await expect(ownerPanel).toContainText("Breach monitoring needs HIBP_API_KEY.");
+  await expect(ownerPanel).toContainText("CRON_SECRET");
+  await shot(page, testInfo, "27-owner-alerts");
 });
 
 test("overview: server error shows a message and Try again", async ({ page }, testInfo) => {

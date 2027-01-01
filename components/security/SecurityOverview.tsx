@@ -11,9 +11,16 @@ interface EventRow {
   detail: string;
 }
 
+interface OwnerAlert {
+  id: string;
+  severity: "warn" | "danger";
+  message: string;
+}
+
 interface Overview {
   ok: true;
-  account: { email: string };
+  account: { email: string; role: "admin" | "user"; admin: boolean };
+  owner: { email: string; role: "admin"; alertEmail: string; alerts: OwnerAlert[] } | null;
   generatedAt: number;
   score: {
     score: number | null;
@@ -149,7 +156,14 @@ export default function SecurityOverview() {
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
           <h1 className="text-xl font-bold sm:text-2xl">Security overview</h1>
-          <p className="mt-1 text-sm text-dim">Signed in as {data.account.email}</p>
+          <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-dim">
+            Signed in as {data.account.email}
+            {data.account.admin && (
+              <span data-testid="admin-badge" className="rounded-md border border-gold/60 bg-wine px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-goldHi">
+                Admin
+              </span>
+            )}
+          </p>
         </div>
         <button onClick={load} disabled={loading} className="tap rounded-lg border border-gold/25 px-3 text-xs font-semibold disabled:opacity-50">
           {loading ? "Refreshing…" : "Refresh"}
@@ -160,6 +174,29 @@ export default function SecurityOverview() {
         <p role="alert" className="rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger">
           {error}
         </p>
+      )}
+
+      {data.owner && (
+        <section className="rounded-xl border border-gold/40 bg-plum/60 p-5" aria-label="Owner alerts" data-testid="owner-alerts">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold uppercase tracking-wider text-goldHi">Owner alerts</h2>
+            <span className="rounded-md border border-gold/50 bg-wine px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-goldHi">Admin access</span>
+          </div>
+          <p className="mt-1 break-all text-xs text-dim">
+            Owner account {data.owner.email}. Owner alerts go to {data.owner.alertEmail}.
+          </p>
+          {data.owner.alerts.length === 0 ? (
+            <p className="mt-2 text-sm text-safe">Every owner setting is in place.</p>
+          ) : (
+            <ul className="mt-3 space-y-2">
+              {data.owner.alerts.map((alert) => (
+                <li key={alert.id} className="rounded-lg border border-gold/25 bg-night/60 px-3 py-2 text-sm">
+                  <span className={alert.severity === "danger" ? "font-semibold text-danger" : "font-semibold text-goldHi"}>{alert.message}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       )}
 
       <section className="rounded-xl border border-gold/30 bg-panel matte-panel p-5" aria-label="Security score" data-testid="security-score">

@@ -25,7 +25,7 @@ Set `AGI_STRATEGY_PATH` to load a different file (useful for a per-customer copy
 | `CARBON_ARC_TOKEN` | Carbon Arc API token (`Authorization: Bearer …`). Absent means the ontology calls report `not_configured` instead of failing. |
 | `CARBON_ARC_HOST` | Overrides the Carbon Arc host (default `https://api.carbonarc.co`). |
 | `CARBON_ARC_TIMEOUT_MS` | Overrides the request timeout. |
-| `AGI_ALERT_EMAIL`, `AGI_ALERT_WEBHOOK_URL`, `AGI_DIGEST_EMAIL` | Destinations referenced by `routing.channels`. |
+| `AGI_ALERT_EMAIL`, `AGI_ALERT_WEBHOOK_URL`, `AGI_DIGEST_EMAIL` | Destinations referenced by `routing.channels`. When `AGI_ALERT_EMAIL` is unset, owner alerts go to the owner address `3twobuilder@gmail.com` (the channel's `defaultTo`). |
 | `AGI_STRATEGY_PATH` | Loads a different strategy file. |
 
 ## Validation
