@@ -44,7 +44,7 @@ export default function AuthForm({ mode, googleReady = false }: { mode: "login" 
       return;
     }
 
-    router.push("/dashboard");
+    router.push("/security");
     router.refresh();
     setBusy(false);
   };

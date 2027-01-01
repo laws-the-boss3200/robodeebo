@@ -48,6 +48,78 @@ function html(url: string, label: string): string {
 </div>`;
 }
 
+function verificationText(code: string, minutes: number): string {
+  return [
+    `Your Robo Deebo breach monitoring verification code is ${code}.`,
+    "",
+    `Enter it in the app within ${minutes} minutes to confirm you own this email address.`,
+    "",
+    "If you did not ask for this, ignore this email. Nothing was added.",
+  ].join("\n");
+}
+
+function verificationHtml(code: string, minutes: number): string {
+  const safe = code.replace(/[^0-9]/g, "");
+  return `<div style="font-family:Inter Tight,Arial,sans-serif;background:#0A0A0B;color:#EDE8E0;padding:32px;border-radius:10px">
+  <p style="letter-spacing:.14em;font-size:12px;color:#C9A24B;margin:0 0 16px">ROBO DEEBO</p>
+  <h1 style="font-size:20px;margin:0 0 12px">Confirm this email for breach alerts</h1>
+  <p style="font-size:32px;letter-spacing:.2em;margin:0 0 16px"><strong>${safe}</strong></p>
+  <p style="color:#A59F96;line-height:1.6;margin:0">Enter this code in the app within ${minutes} minutes. If you did not ask for this, ignore this email.</p>
+</div>`;
+}
+
+/** Send a 6-digit breach monitoring verification code. Same transport as device confirmation. */
+export async function sendBreachVerificationCode(input: { to: string; code: string; minutes: number }): Promise<SendResult> {
+  const key = process.env.RESEND_API_KEY;
+  const webhook = process.env.DEVICE_CONFIRM_WEBHOOK_URL;
+  const post = async (url: string, init: RequestInit): Promise<Response> => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+    try {
+      return await fetch(url, { ...init, signal: controller.signal, cache: "no-store" });
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+
+  if (key) {
+    try {
+      const res = await post("https://api.resend.com/emails", {
+        method: "POST",
+        headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
+        body: JSON.stringify({
+          from: fromAddress(),
+          to: [input.to],
+          subject: "Your Robo Deebo verification code",
+          text: verificationText(input.code, input.minutes),
+          html: verificationHtml(input.code, input.minutes),
+        }),
+      });
+      if (!res.ok) return { delivered: false, transport: "resend", error: `HTTP ${res.status}` };
+      return { delivered: true, transport: "resend" };
+    } catch (e) {
+      return { delivered: false, transport: "resend", error: e instanceof Error ? e.message : String(e) };
+    }
+  }
+
+  if (webhook) {
+    try {
+      const res = await post(webhook, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ kind: "breach.verify", to: input.to, code: input.code, minutes: input.minutes, subject: "Your Robo Deebo verification code" }),
+      });
+      if (!res.ok) return { delivered: false, transport: "webhook", error: `HTTP ${res.status}` };
+      return { delivered: true, transport: "webhook" };
+    } catch (e) {
+      return { delivered: false, transport: "webhook", error: e instanceof Error ? e.message : String(e) };
+    }
+  }
+
+  console.warn("breach verification: no mail transport configured (RESEND_API_KEY or DEVICE_CONFIRM_WEBHOOK_URL)");
+  return { delivered: false, transport: "none" };
+}
+
 export async function sendDeviceConfirmation(input: { to: string; url: string; label: string }): Promise<SendResult> {
   const key = process.env.RESEND_API_KEY;
   const webhook = process.env.DEVICE_CONFIRM_WEBHOOK_URL;

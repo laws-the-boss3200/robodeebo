@@ -5,8 +5,9 @@ Manifest V3 extension that protects people without pasting links:
 1. **Link badges.** Every visible link on a page (Gmail included) gets a green **Safe**, yellow **Caution** or red **Avoid** badge from the live scanner (`POST /api/scan` on www.robodeebo.online). Hover a badge for the reasons.
 2. **Warning page.** Opening a URL rated Avoid replaces it with a full-page Robo Deebo warning: the reasons, **Go back**, and **Proceed anyway**.
 3. **Popup.** **Scan this page** checks the current page and every link on it. **Auto-block Avoid sites** (Pro) removes the Proceed option.
+4. **Dashboard history (signed in).** Fresh Avoid/Caution/Safe scan verdicts, blocked sites and warning-page hits are reported to `POST /api/extension/events` on www.robodeebo.online with `credentials: "include"`. Only the hostname and the verdict are sent — never a path, query string, page text or form data. Signed out, the endpoint answers 401 and the extension ignores it. These events feed the security score, alerts feed and history timeline at `/security`.
 
-Only URLs leave the browser. Page text, mail content and form data are never sent.
+Only URLs leave the browser for scanning (`POST /api/scan`, body `{ url }`), and only hostnames plus verdicts for dashboard history (`POST /api/extension/events`). Page text, mail content and form data are never sent.
 
 ## Files
 
@@ -36,7 +37,7 @@ Manual install: unzip, open `chrome://extensions` (or `edge://extensions`), turn
 | --- | --- |
 | `storage` | Keeps the verdict cache and the auto-block setting in `chrome.storage.local`, and the session-only "Proceed anyway" list and Pro answer in `chrome.storage.session`. |
 | `webNavigation` | Sees a tab's top-level URL as it starts to load (`onBeforeNavigate`) so an Avoid site can be replaced with the warning page, and remembers the last page (`onCommitted`) for **Go back**. Sub-frames are ignored. |
-| `https://www.robodeebo.online/*` (host permission) | Sends URLs to `/api/scan` and reads `/api/auth/session` for the Pro check, without needing CORS changes on the site. |
+| `https://www.robodeebo.online/*` (host permission) | Sends URLs to `/api/scan`, reports hostname + verdict events to `/api/extension/events`, and reads `/api/auth/session` for the Pro check, without needing CORS changes on the site. |
 | Content script on `http://*/*` and `https://*/*` | Needed to read link addresses on pages the user visits (including mail.google.com) and draw badges next to them. It reads `href` values only. |
 
 Not requested: `tabs` (the popup asks the content script for the page URL instead), `activeTab`, `scripting`, `cookies`, `declarativeNetRequest`, `<all_urls>` host access for the service worker.

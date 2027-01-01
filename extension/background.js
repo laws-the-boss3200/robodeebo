@@ -106,6 +106,7 @@ function pump() {
         cache.set(job.url, clean);
         scheduleSave();
         finish(job.url, clean);
+        reportEvents([Core.eventForScan(clean, job.url)]);
       })
       .finally(() => {
         active -= 1;
@@ -120,6 +121,29 @@ function finish(url, rec) {
   if (!entry) return;
   inflight.delete(url);
   for (const resolve of entry.waiters) resolve(rec);
+}
+
+// ---------- dashboard history (signed-in accounts only) ----------
+
+/**
+ * Best-effort report of scans and blocked threats to the user's Robo Deebo
+ * dashboard. Only the hostname and verdict are sent. Signed out, offline or
+ * on an old server the request simply fails and is ignored.
+ */
+async function reportEvents(events) {
+  const list = (events || []).filter(Boolean);
+  if (!list.length) return;
+  try {
+    await fetch(API_BASE + "/api/extension/events", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ events: list }),
+      credentials: "include",
+      cache: "no-store",
+    });
+  } catch {
+    /* signed out or offline: nothing to record */
+  }
 }
 
 /** Scan a URL (from cache when fresh). Raises the priority of a queued job. */
@@ -223,7 +247,9 @@ chrome.webNavigation.onBeforeNavigate.addListener(async (d) => {
   const rec = await withTimeout(scan(url, Core.PRIORITY.navigation), NAV_WAIT_MS);
   if (!rec || rec.verdict !== "avoid") return;
   if (latestNav.get(d.tabId) !== d.url) return; // the tab already moved on
-  const params = new URLSearchParams({ url, from: from === d.url ? "" : from, blocked: (await autoBlockOn()) ? "1" : "0" });
+  const autoBlocked = await autoBlockOn();
+  const params = new URLSearchParams({ url, from: from === d.url ? "" : from, blocked: autoBlocked ? "1" : "0" });
+  reportEvents([Core.blockEvent(url, Date.now(), autoBlocked)]);
   chrome.tabs.update(d.tabId, { url: chrome.runtime.getURL("warning.html") + "?" + params.toString() });
 });
 

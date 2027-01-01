@@ -175,6 +175,49 @@ export default defineSchema({
     lastSeenAt: v.number(),
   }).index("by_user_domain", ["userId", "domain"]),
 
+  // ---- Security app (added in feat/security-app) ----
+  // Append-only user security events: history, alerts feed and score inputs.
+  securityEvents: defineTable({
+    userId: v.string(),
+    at: v.number(),
+    kind: v.string(),
+    severity: v.string(), // info | good | warn | danger
+    title: v.string(),
+    detail: v.string(),
+  }).index("by_user_at", ["userId", "at"]),
+
+  // Emails the user owns and monitors for breaches (after ownership verification).
+  breachMonitors: defineTable({
+    userId: v.string(),
+    email: v.string(),
+    verified: v.boolean(),
+    method: v.string(), // account | google | email_code
+    codeHash: v.string(),
+    codeExpiresAt: v.number(),
+    codeAttempts: v.number(),
+    createdAt: v.number(),
+    verifiedAt: v.number(),
+    lastCheckedAt: v.number(),
+    verdict: v.string(), // "" | safe | flagged | unchecked
+    breaches: v.array(v.object({ name: v.string(), date: v.string(), domain: v.optional(v.string()) })),
+    lastAlertAt: v.number(),
+  })
+    .index("by_user", ["userId"])
+    .index("by_user_email", ["userId", "email"])
+    .index("by_verified", ["verified"]),
+
+  // Web Push subscriptions (one row per browser/device endpoint).
+  pushSubscriptions: defineTable({
+    userId: v.string(),
+    endpoint: v.string(),
+    p256dh: v.string(),
+    auth: v.string(),
+    createdAt: v.number(),
+    userAgent: v.optional(v.string()),
+  })
+    .index("by_user", ["userId"])
+    .index("by_endpoint", ["endpoint"]),
+
   // Results of CI / release security audits, shown on the dashboard.
   buildAudits: defineTable({
     commit: v.string(),

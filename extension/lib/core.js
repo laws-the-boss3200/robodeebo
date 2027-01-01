@@ -221,6 +221,34 @@
     };
   }
 
+  /**
+   * Event sent to the dashboard for a fresh scan. Only the host is included,
+   * never the full address, page text or any other content.
+   */
+  function eventForScan(record, pageUrl) {
+    if (!record || (record.verdict !== "safe" && record.verdict !== "caution" && record.verdict !== "avoid")) return null;
+    const host = hostOf(record.destination || pageUrl || "");
+    if (!host || isPrivateHost(host)) return null;
+    return {
+      type: "scan",
+      verdict: record.verdict,
+      host: host.slice(0, 253),
+      at: typeof record.checkedAt === "number" ? record.checkedAt : Date.now(),
+    };
+  }
+
+  /** Event sent when a warning page stops (or warns about) an Avoid site. */
+  function blockEvent(url, at, blocked) {
+    const host = hostOf(url);
+    if (!host || isPrivateHost(host)) return null;
+    return {
+      type: blocked === true ? "block" : "warning",
+      verdict: "avoid",
+      host: host.slice(0, 253),
+      at: typeof at === "number" ? at : Date.now(),
+    };
+  }
+
   /** Pro comes only from the signed-in session on robodeebo.online. Anything else is not Pro. */
   function parseProStatus(status, body) {
     return status === 200 && !!body && body.ok === true && body.signedIn === true && body.pro === true;
@@ -243,6 +271,8 @@
     siteOf,
     linkToCheck,
     mapScanResponse,
+    eventForScan,
+    blockEvent,
     badgeView,
     ttlFor,
     createCache,

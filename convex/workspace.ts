@@ -76,6 +76,38 @@ async function readOp(ctx: QueryCtx, name: string, a: Args) {
       const rows = await ctx.db.query("accounts").take(500);
       return rows.map((r) => ({ id: r._id, email: r.email }));
     }
+    case "security.events.list": {
+      const limit = Math.min(500, Math.max(1, Math.trunc(num(a.limit ?? 200, "limit"))));
+      const rows = await ctx.db
+        .query("securityEvents")
+        .withIndex("by_user_at", (q) => q.eq("userId", str(a.userId, "userId")))
+        .order("desc")
+        .take(limit);
+      return rows.map((r) => ({ id: String(r._id), userId: r.userId, at: r.at, kind: r.kind, severity: r.severity, title: r.title, detail: r.detail }));
+    }
+    case "breachMonitors.byUser": {
+      const rows = await ctx.db.query("breachMonitors").withIndex("by_user", (q) => q.eq("userId", str(a.userId, "userId"))).take(50);
+      return rows.map((r) => ({
+        id: String(r._id),
+        userId: r.userId,
+        email: r.email,
+        verified: r.verified,
+        method: r.method,
+        codeHash: r.codeHash,
+        codeExpiresAt: r.codeExpiresAt,
+        codeAttempts: r.codeAttempts,
+        createdAt: r.createdAt,
+        verifiedAt: r.verifiedAt,
+        lastCheckedAt: r.lastCheckedAt,
+        verdict: r.verdict,
+        breaches: r.breaches,
+        lastAlertAt: r.lastAlertAt,
+      }));
+    }
+    case "push.byUser": {
+      const rows = await ctx.db.query("pushSubscriptions").withIndex("by_user", (q) => q.eq("userId", str(a.userId, "userId"))).take(50);
+      return rows.map((r) => ({ id: String(r._id), userId: r.userId, endpoint: r.endpoint, p256dh: r.p256dh, auth: r.auth, createdAt: r.createdAt, userAgent: r.userAgent }));
+    }
     case "copilot.get": {
       const row = await ctx.db.query("copilotState").withIndex("by_user", (q) => q.eq("userId", str(a.userId, "userId"))).unique();
       return row ? { doc: row.doc, updatedAt: row.updatedAt } : null;
@@ -322,8 +354,105 @@ async function writeOp(ctx: MutationCtx, name: string, a: Args) {
       else await ctx.db.insert("senderHistory", { userId, domain, seen: 1, firstSeenAt: at, lastSeenAt: at });
       return true;
     }
+    case "security.event.add": {
+      const severity = ["info", "good", "warn", "danger"].includes(String(a.severity)) ? String(a.severity) : "info";
+      await ctx.db.insert("securityEvents", {
+        userId: str(a.userId, "userId"),
+        at: num(a.at, "at"),
+        kind: str(a.kind, "kind", 60),
+        severity,
+        title: String(a.title ?? "").slice(0, 140),
+        detail: String(a.detail ?? "").slice(0, 300),
+      });
+      return true;
+    }
+    case "breachMonitor.create": {
+      const breaches = Array.isArray(a.breaches) ? (a.breaches as { name?: unknown; date?: unknown; domain?: unknown }[]).slice(0, 50).map((b) => ({
+        name: String(b?.name ?? "Unnamed breach").slice(0, 120),
+        date: String(b?.date ?? "unknown date").slice(0, 20),
+        ...(typeof b?.domain === "string" && b.domain ? { domain: b.domain.slice(0, 120) } : {}),
+      })) : [];
+      const id = await ctx.db.insert("breachMonitors", {
+        userId: str(a.userId, "userId"),
+        email: str(a.email, "email", 254).toLowerCase(),
+        verified: Boolean(a.verified),
+        method: str(a.method ?? "email_code", "method", 20),
+        codeHash: String(a.codeHash ?? "").slice(0, 128),
+        codeExpiresAt: num(a.codeExpiresAt ?? 0, "codeExpiresAt"),
+        codeAttempts: num(a.codeAttempts ?? 0, "codeAttempts"),
+        createdAt: num(a.createdAt, "createdAt"),
+        verifiedAt: num(a.verifiedAt ?? 0, "verifiedAt"),
+        lastCheckedAt: num(a.lastCheckedAt ?? 0, "lastCheckedAt"),
+        verdict: String(a.verdict ?? "").slice(0, 20),
+        breaches,
+        lastAlertAt: num(a.lastAlertAt ?? 0, "lastAlertAt"),
+      });
+      return String(id);
+    }
+    case "breachMonitor.update": {
+      const userId = str(a.userId, "userId");
+      const row = await ctx.db.get(str(a.id, "id") as never);
+      const doc = row as { userId?: string; _id?: unknown } | null;
+      if (!doc || doc.userId !== userId) return false;
+      const patch: Record<string, unknown> = {};
+      if (typeof a.verified === "boolean") patch.verified = a.verified;
+      if (typeof a.method === "string") patch.method = a.method.slice(0, 20);
+      if (typeof a.codeHash === "string") patch.codeHash = a.codeHash.slice(0, 128);
+      if (typeof a.codeExpiresAt === "number") patch.codeExpiresAt = a.codeExpiresAt;
+      if (typeof a.codeAttempts === "number") patch.codeAttempts = a.codeAttempts;
+      if (typeof a.verifiedAt === "number") patch.verifiedAt = a.verifiedAt;
+      if (typeof a.lastCheckedAt === "number") patch.lastCheckedAt = a.lastCheckedAt;
+      if (typeof a.verdict === "string") patch.verdict = a.verdict.slice(0, 20);
+      if (typeof a.lastAlertAt === "number") patch.lastAlertAt = a.lastAlertAt;
+      if (Array.isArray(a.breaches)) {
+        patch.breaches = (a.breaches as { name?: unknown; date?: unknown; domain?: unknown }[]).slice(0, 50).map((b) => ({
+          name: String(b?.name ?? "Unnamed breach").slice(0, 120),
+          date: String(b?.date ?? "unknown date").slice(0, 20),
+          ...(typeof b?.domain === "string" && b.domain ? { domain: b.domain.slice(0, 120) } : {}),
+        }));
+      }
+      if (Object.keys(patch).length > 0) await ctx.db.patch(doc._id as never, patch as never);
+      return true;
+    }
+    case "breachMonitor.remove": {
+      const userId = str(a.userId, "userId");
+      const row = await ctx.db.get(str(a.id, "id") as never);
+      const doc = row as { userId?: string; _id?: unknown } | null;
+      if (!doc || doc.userId !== userId) return false;
+      await ctx.db.delete(doc._id as never);
+      return true;
+    }
+    case "push.subscribe": {
+      const endpoint = str(a.endpoint, "endpoint", 1200);
+      const existing = await ctx.db.query("pushSubscriptions").withIndex("by_endpoint", (q) => q.eq("endpoint", endpoint)).unique();
+      const doc = {
+        userId: str(a.userId, "userId"),
+        endpoint,
+        p256dh: str(a.p256dh, "p256dh", 300),
+        auth: str(a.auth, "auth", 200),
+        createdAt: num(a.createdAt, "createdAt"),
+        userAgent: typeof a.userAgent === "string" ? a.userAgent.slice(0, 200) : undefined,
+      };
+      if (existing) await ctx.db.patch(existing._id, doc);
+      else await ctx.db.insert("pushSubscriptions", doc);
+      return true;
+    }
+    case "push.unsubscribe": {
+      const userId = str(a.userId, "userId");
+      const endpoint = str(a.endpoint, "endpoint", 1200);
+      const existing = await ctx.db.query("pushSubscriptions").withIndex("by_endpoint", (q) => q.eq("endpoint", endpoint)).unique();
+      if (!existing || existing.userId !== userId) return false;
+      await ctx.db.delete(existing._id);
+      return true;
+    }
     case "account.delete": {
       const userId = str(a.userId, "userId");
+      const secEvents = await ctx.db.query("securityEvents").withIndex("by_user_at", (q) => q.eq("userId", userId)).take(500);
+      for (const row of secEvents) await ctx.db.delete(row._id);
+      const monitors = await ctx.db.query("breachMonitors").withIndex("by_user", (q) => q.eq("userId", userId)).take(100);
+      for (const row of monitors) await ctx.db.delete(row._id);
+      const pushSubs = await ctx.db.query("pushSubscriptions").withIndex("by_user", (q) => q.eq("userId", userId)).take(100);
+      for (const row of pushSubs) await ctx.db.delete(row._id);
       const sessions = await ctx.db.query("sessions").withIndex("by_user", (q) => q.eq("userId", userId)).take(200);
       for (const row of sessions) await ctx.db.delete(row._id);
       const devices = await ctx.db.query("devices").withIndex("by_user", (q) => q.eq("userId", userId)).take(200);

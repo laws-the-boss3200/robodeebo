@@ -9,6 +9,7 @@
  */
 
 import type * as audits from "../audits.js";
+import type * as breach from "../breach.js";
 import type * as crons from "../crons.js";
 import type * as http from "../http.js";
 import type * as inspections from "../inspections.js";
@@ -23,6 +24,7 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   audits: typeof audits;
+  breach: typeof breach;
   crons: typeof crons;
   http: typeof http;
   inspections: typeof inspections;
