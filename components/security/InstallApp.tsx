@@ -1,6 +1,27 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { SMS_CONSENT_TEXT } from "@/lib/security/sms";
+
+interface SmsSettings {
+  phone: string;
+  verified: boolean;
+  pending: boolean;
+  optIn: boolean;
+  alertBreach: boolean;
+  alertGmail: boolean;
+  alertBlocked: boolean;
+  lastKeyword: string;
+  lastKeywordAt: number;
+  lastDeliveryStatus: string;
+}
+
+interface SmsApiResponse {
+  ok?: boolean;
+  configured?: boolean;
+  settings?: SmsSettings | null;
+  error?: string;
+}
 
 interface BeforeInstallPromptEvent extends Event {
   prompt(): Promise<void>;
@@ -37,6 +58,17 @@ export default function InstallApp() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [sms, setSms] = useState<{ configured: boolean; settings: SmsSettings | null } | null>(null);
+  const [smsPhone, setSmsPhone] = useState("");
+  const [smsCode, setSmsCode] = useState("");
+  const [smsEditingPhone, setSmsEditingPhone] = useState(false);
+  const [smsConsent, setSmsConsent] = useState(false);
+  const [smsBreach, setSmsBreach] = useState(true);
+  const [smsGmail, setSmsGmail] = useState(true);
+  const [smsBlocked, setSmsBlocked] = useState(true);
+  const [smsBusy, setSmsBusy] = useState(false);
+  const [smsMessage, setSmsMessage] = useState<string | null>(null);
+  const [smsError, setSmsError] = useState<string | null>(null);
 
   useEffect(() => {
     setIos(isIosDevice());
@@ -52,6 +84,19 @@ export default function InstallApp() {
       .then((r) => r.json())
       .then((d: { configured?: boolean; publicKey?: string | null }) => setPush({ configured: d.configured === true, publicKey: d.publicKey ?? null }))
       .catch(() => setPush({ configured: false, publicKey: null }));
+    fetch("/api/sms/settings", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d: SmsApiResponse) => {
+        const settings = d.settings ?? null;
+        setSms({ configured: d.configured === true, settings });
+        if (settings) {
+          setSmsConsent(settings.optIn);
+          setSmsBreach(settings.alertBreach);
+          setSmsGmail(settings.alertGmail);
+          setSmsBlocked(settings.alertBlocked);
+        }
+      })
+      .catch(() => setSms({ configured: false, settings: null }));
 
     if ("serviceWorker" in navigator && "PushManager" in window) {
       navigator.serviceWorker.ready
@@ -124,6 +169,85 @@ export default function InstallApp() {
       setBusy(false);
     }
   }, [push, ios, standalone]);
+
+  const smsRequest = async (path: string, body: Record<string, unknown>): Promise<SmsApiResponse | null> => {
+    setSmsError(null);
+    setSmsMessage(null);
+    try {
+      const res = await fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+      const data = (await res.json().catch(() => ({}))) as SmsApiResponse;
+      if (!res.ok || data.ok === false) {
+        setSmsError(data.error ?? "Text alerts could not be updated. Try again.");
+        return null;
+      }
+      return data;
+    } catch {
+      setSmsError("Text alerts could not be updated. Check your connection and try again.");
+      return null;
+    }
+  };
+
+  const sendSmsCode = async () => {
+    setSmsError(null);
+    setSmsMessage(null);
+    setSmsBusy(true);
+    try {
+      const data = await smsRequest("/api/sms/phone", { phone: smsPhone });
+      if (data?.settings) {
+        setSms((prev) => ({ configured: prev?.configured ?? true, settings: data.settings ?? null }));
+        setSmsPhone("");
+        setSmsCode("");
+        setSmsEditingPhone(false);
+        setSmsMessage(`We sent a 6-digit code to ${data.settings.phone}. Enter it below.`);
+      }
+    } finally {
+      setSmsBusy(false);
+    }
+  };
+
+  const verifySmsCode = async () => {
+    setSmsError(null);
+    setSmsMessage(null);
+    setSmsBusy(true);
+    try {
+      const data = await smsRequest("/api/sms/verify", { code: smsCode });
+      if (data?.settings) {
+        setSms((prev) => ({ configured: prev?.configured ?? true, settings: data.settings ?? null }));
+        setSmsCode("");
+        setSmsMessage("Phone verified. Check the consent box and choose your alert types below.");
+      }
+    } finally {
+      setSmsBusy(false);
+    }
+  };
+
+  const saveSms = async () => {
+    setSmsError(null);
+    setSmsMessage(null);
+    if (smsConsent && !smsBreach && !smsGmail && !smsBlocked) {
+      setSmsError("Choose at least one alert type.");
+      return;
+    }
+    setSmsBusy(true);
+    try {
+      const data = await smsRequest("/api/sms/consent", { optIn: smsConsent, breach: smsBreach, gmail: smsGmail, blocked: smsBlocked, consent: smsConsent });
+      if (data?.settings) {
+        setSms((prev) => ({ configured: prev?.configured ?? true, settings: data.settings ?? null }));
+        setSmsConsent(data.settings.optIn);
+        setSmsMessage(data.settings.optIn ? "Text alerts are on." : "Text alerts are off.");
+      }
+    } finally {
+      setSmsBusy(false);
+    }
+  };
+
+  const smsChangeNumber = () => {
+    setSmsEditingPhone(true);
+    setSmsPhone("");
+    setSmsCode("");
+    setSmsError(null);
+    setSmsMessage(null);
+  };
 
   const disablePush = useCallback(async () => {
     setError(null);
@@ -224,6 +348,143 @@ export default function InstallApp() {
           <p role="alert" className="mt-3 rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger">
             {error}
           </p>
+        )}
+      </section>
+
+      <section className="rounded-xl border border-gold/30 bg-panel matte-panel p-5" aria-label="Text alerts" data-testid="sms-section">
+        <h2 className="text-sm font-semibold uppercase tracking-wider text-dim">Text alerts (SMS)</h2>
+        <p className="mt-1 text-sm text-dim">
+          Get the same alerts by text message through Sent.dm: new breaches, dangerous Gmail findings and blocked threats.
+        </p>
+
+        {sms && !sms.configured && (
+          <div className="mt-3 rounded-lg border border-gold/50 bg-plum p-3" data-testid="sms-not-configured">
+            <p className="text-sm font-bold text-goldHi">Text alerts coming soon</p>
+            <p className="mt-1 text-sm">
+              Text alerts aren&apos;t switched on for this deployment yet. The owner needs to add the Sent.dm keys ({" "}
+              <code className="font-mono text-xs">SENT_DM_API_KEY</code> and the alert templates).
+            </p>
+          </div>
+        )}
+
+        {sms?.configured && !signedIn && (
+          <p className="mt-3 text-sm text-goldHi">
+            Sign in to add a phone number for text alerts. <a href="/login" className="underline">Log in</a>
+          </p>
+        )}
+
+        {sms?.configured && signedIn && (
+          <div className="mt-3 space-y-4" data-testid="sms-panel">
+            {smsError && (
+              <p role="alert" className="rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger">
+                {smsError}
+              </p>
+            )}
+            {smsMessage && (
+              <p role="status" className="text-sm text-safe">
+                {smsMessage}
+              </p>
+            )}
+
+            {sms.settings?.phone && sms.settings.verified && !smsEditingPhone ? (
+              <div className="space-y-3">
+                <p className="text-sm" data-testid="sms-phone-status">
+                  Verified phone: <span className="font-semibold">{sms.settings.phone}</span>
+                </p>
+                {sms.settings.lastKeyword === "STOP" && !sms.settings.optIn && (
+                  <p className="rounded-lg border border-gold/40 bg-night/60 px-3 py-2 text-xs text-goldHi" data-testid="sms-stop-note">
+                    Your phone replied STOP, so text alerts are off. Check the consent box and save to turn them back on.
+                  </p>
+                )}
+                <label htmlFor="sms-consent" className="flex items-start gap-3 rounded-lg border border-gold/20 bg-night/60 p-3 text-sm">
+                  <input id="sms-consent" type="checkbox" checked={smsConsent} onChange={(e) => setSmsConsent(e.target.checked)} className="mt-1" data-testid="sms-consent" />
+                  <span>{SMS_CONSENT_TEXT}</span>
+                </label>
+                <fieldset className="space-y-2">
+                  <legend className="text-sm font-semibold">Send me a text for</legend>
+                  <label htmlFor="sms-toggle-breach" className="flex items-center gap-2 text-sm">
+                    <input id="sms-toggle-breach" type="checkbox" checked={smsBreach} onChange={(e) => setSmsBreach(e.target.checked)} data-testid="sms-toggle-breach" />
+                    New breaches
+                  </label>
+                  <label htmlFor="sms-toggle-gmail" className="flex items-center gap-2 text-sm">
+                    <input id="sms-toggle-gmail" type="checkbox" checked={smsGmail} onChange={(e) => setSmsGmail(e.target.checked)} data-testid="sms-toggle-gmail" />
+                    Dangerous Gmail findings
+                  </label>
+                  <label htmlFor="sms-toggle-blocked" className="flex items-center gap-2 text-sm">
+                    <input id="sms-toggle-blocked" type="checkbox" checked={smsBlocked} onChange={(e) => setSmsBlocked(e.target.checked)} data-testid="sms-toggle-blocked" />
+                    Blocked threats
+                  </label>
+                </fieldset>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button type="button" onClick={saveSms} disabled={smsBusy} data-testid="sms-save" className="tap rounded-lg bg-wine px-4 text-sm font-bold text-ink disabled:opacity-50">
+                    {smsBusy ? "Working…" : "Save text alert settings"}
+                  </button>
+                  <button type="button" onClick={smsChangeNumber} disabled={smsBusy} className="tap rounded-lg border border-gold/30 px-4 text-sm font-semibold disabled:opacity-50">
+                    Change number
+                  </button>
+                  <span className="text-xs text-dim" data-testid="sms-status">
+                    Text alerts are {sms.settings.optIn ? "on" : "off"}.
+                  </span>
+                </div>
+              </div>
+            ) : sms.settings?.phone && sms.settings.pending && !smsEditingPhone ? (
+              <div className="space-y-3">
+                <p className="text-sm" data-testid="sms-phone-status">
+                  Enter the 6-digit code sent to <span className="font-semibold">{sms.settings.phone}</span>.
+                </p>
+                <div>
+                  <label htmlFor="sms-code" className="block text-sm font-semibold">
+                    6-digit code
+                  </label>
+                  <input
+                    id="sms-code"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    value={smsCode}
+                    onChange={(e) => setSmsCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                    className="mt-1 w-40 rounded-lg border border-gold/30 bg-night px-3 py-2 font-mono text-base tracking-widest"
+                  />
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button type="button" onClick={verifySmsCode} disabled={smsBusy || smsCode.length !== 6} data-testid="sms-verify" className="tap rounded-lg bg-wine px-4 text-sm font-bold text-ink disabled:opacity-50">
+                    {smsBusy ? "Working…" : "Verify phone"}
+                  </button>
+                  <button type="button" onClick={smsChangeNumber} disabled={smsBusy} className="tap rounded-lg border border-gold/30 px-4 text-sm font-semibold disabled:opacity-50">
+                    Use a different number
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                <div>
+                  <label htmlFor="sms-phone" className="block text-sm font-semibold">
+                    Phone number
+                  </label>
+                  <input
+                    id="sms-phone"
+                    type="tel"
+                    inputMode="tel"
+                    autoComplete="tel"
+                    placeholder="+14155551234"
+                    value={smsPhone}
+                    onChange={(e) => setSmsPhone(e.target.value)}
+                    className="mt-1 w-full max-w-xs rounded-lg border border-gold/30 bg-night px-3 py-2 text-base"
+                  />
+                  <p className="mt-1 text-xs text-dim">Use international format, for example +14155551234.</p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button type="button" onClick={sendSmsCode} disabled={smsBusy || !smsPhone.trim()} data-testid="sms-send-code" className="tap rounded-lg bg-wine px-4 text-sm font-bold text-ink disabled:opacity-50">
+                    {smsBusy ? "Working…" : "Send code"}
+                  </button>
+                  {smsEditingPhone && sms.settings?.phone && (
+                    <button type="button" onClick={() => setSmsEditingPhone(false)} disabled={smsBusy} className="tap rounded-lg border border-gold/30 px-4 text-sm font-semibold disabled:opacity-50">
+                      Cancel
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
         )}
       </section>
 

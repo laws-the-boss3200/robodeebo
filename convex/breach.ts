@@ -99,6 +99,15 @@ export const recheckMonitors = internalAction({
           } catch {
             /* push delivery is best effort; the breach is already recorded */
           }
+          try {
+            await fetch(`${origin}/api/sms/send`, {
+              method: "POST",
+              headers: { "content-type": "application/json", authorization: `Bearer ${cronSecret}` },
+              body: JSON.stringify({ userId: monitor.userId, kind: "breach", count: added.length }),
+            });
+          } catch {
+            /* text delivery is best effort; the breach is already recorded */
+          }
         }
       }
     }

@@ -25,6 +25,7 @@
     "test:security": "playwright test -c e2e/security.playwright.config.ts"
   },
   "dependencies": {
+    "@sentdm/sentdm": "0.58.0",
     "convex": "^1.49.0",
     "jsqr": "^1.4.0",
     "next": "15.5.29",

@@ -58,11 +58,16 @@ const ALL_OWNER_ENV = {
   VAPID_PRIVATE_KEY: "priv",
   CRON_SECRET: "cron",
   RESEND_API_KEY: "re",
+  SENT_DM_API_KEY: "sent",
+  SENT_DM_TEMPLATE_BREACH: "tpl_b",
+  SENT_DM_TEMPLATE_THREAT: "tpl_t",
+  SENT_DM_TEMPLATE_VERIFY: "tpl_v",
+  SENT_DM_WEBHOOK_SECRET: "whsec_test",
 };
 
 beforeEach(() => {
   __resetMemoryForTests();
-  for (const key of ["HIBP_API_KEY", "VIRUSTOTAL_API_KEY", "VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "CRON_SECRET", "RESEND_API_KEY", "DEVICE_CONFIRM_WEBHOOK_URL", "AGI_ALERT_EMAIL", "GOOGLE_SAFE_BROWSING_API_KEY"]) {
+  for (const key of ["HIBP_API_KEY", "VIRUSTOTAL_API_KEY", "VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "CRON_SECRET", "RESEND_API_KEY", "DEVICE_CONFIRM_WEBHOOK_URL", "AGI_ALERT_EMAIL", "GOOGLE_SAFE_BROWSING_API_KEY", "SENT_DM_API_KEY", "SENT_DM_TEMPLATE_BREACH", "SENT_DM_TEMPLATE_THREAT", "SENT_DM_TEMPLATE_VERIFY", "SENT_DM_WEBHOOK_SECRET"]) {
     vi.stubEnv(key, "");
   }
 });
@@ -118,13 +123,15 @@ describe("owner alerts", () => {
 
   it("lists the real missing settings that need the owner, and clears when they are set", () => {
     const missing = ownerAlerts({});
-    expect(missing.map((a) => a.id)).toEqual(["hibp", "virustotal", "push", "cron", "mail"]);
+    expect(missing.map((a) => a.id)).toEqual(["hibp", "virustotal", "push", "cron", "mail", "sms"]);
     expect(missing.find((a) => a.id === "hibp")?.message).toContain("HIBP_API_KEY");
     expect(missing.find((a) => a.id === "virustotal")?.message).toContain("VIRUSTOTAL_API_KEY");
     expect(missing.find((a) => a.id === "push")?.message).toContain("VAPID_PUBLIC_KEY");
     expect(missing.find((a) => a.id === "cron")?.message).toContain("CRON_SECRET");
     expect(missing.find((a) => a.id === "cron")?.severity).toBe("danger");
     expect(missing.find((a) => a.id === "mail")?.message).toContain("RESEND_API_KEY");
+    expect(missing.find((a) => a.id === "sms")?.message).toContain("SENT_DM_API_KEY");
+    expect(missing.find((a) => a.id === "sms")?.message).toContain("Text alerts coming soon");
     expect(ownerAlerts({ ...ALL_OWNER_ENV, VAPID_PRIVATE_KEY: "" }).map((a) => a.id)).toContain("push");
     const webhookOnly = ownerAlerts({ ...ALL_OWNER_ENV, RESEND_API_KEY: "", DEVICE_CONFIRM_WEBHOOK_URL: "https://hook.example/owner" });
     expect(webhookOnly).toEqual([]);
@@ -175,7 +182,7 @@ describe("owner role in API responses", () => {
     expect(ownerOverview.owner.email).toBe(OWNER_EMAIL);
     expect(ownerOverview.owner.role).toBe("admin");
     expect(ownerOverview.owner.alertEmail).toBe(OWNER_EMAIL);
-    expect(ownerOverview.owner.alerts.map((a: { id: string }) => a.id)).toEqual(["hibp", "virustotal", "push", "cron", "mail"]);
+    expect(ownerOverview.owner.alerts.map((a: { id: string }) => a.id)).toEqual(["hibp", "virustotal", "push", "cron", "mail", "sms"]);
 
     // With every key set and an explicit owner alert override, the list clears and the override wins.
     vi.stubEnv("AGI_ALERT_EMAIL", "ops@robodeebo.online");

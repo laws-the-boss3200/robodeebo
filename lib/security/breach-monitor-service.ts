@@ -5,6 +5,7 @@ import { newBreaches } from "./breach-monitor";
 import { recordSecurityEvent } from "./events";
 import { sendPushToUser } from "./push";
 import { breachPushPayload } from "./push-payload";
+import { sendSmsAlertToUser } from "./sms-send";
 
 export interface MonitorCheckResult {
   report: BreachReport;
@@ -57,6 +58,7 @@ export async function runMonitorCheck(input: {
         userId: input.userId,
         payload: breachPushPayload({ breaches: added }),
       });
+      await sendSmsAlertToUser({ store: input.store, userId: input.userId, kind: "breach", count: added.length, now });
     }
   }
 

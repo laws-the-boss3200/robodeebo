@@ -5,6 +5,7 @@ import { limit } from "@/lib/mesh";
 import { recordSecurityEvent } from "@/lib/security/events";
 import { sendPushToUser } from "@/lib/security/push";
 import { blockedPushPayload } from "@/lib/security/push-payload";
+import { sendSmsAlertToUser } from "@/lib/security/sms-send";
 import { isPublicHostname } from "@/lib/security/ssrf";
 import { RATE_LIMITS } from "@/lib/security/traffic";
 import { sessionFrom } from "@/lib/workspace/http";
@@ -88,6 +89,7 @@ export async function POST(req: NextRequest) {
 
   if (blockedHosts.size > 0) {
     await sendPushToUser({ store, userId, payload: blockedPushPayload({ hosts: [...blockedHosts].slice(0, 5) }) });
+    await sendSmsAlertToUser({ store, userId, kind: "blocked", count: blockedHosts.size, now });
   }
   return json({ ok: true, recorded });
 }

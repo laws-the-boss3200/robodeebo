@@ -77,5 +77,8 @@ export function ownerAlerts(env: OwnerEnv = process.env): OwnerAlert[] {
   if (!has("RESEND_API_KEY") && !has("DEVICE_CONFIRM_WEBHOOK_URL")) {
     alerts.push({ id: "mail", severity: "warn", message: "Email verification codes need RESEND_API_KEY or DEVICE_CONFIRM_WEBHOOK_URL." });
   }
+  if (!has("SENT_DM_API_KEY") || !has("SENT_DM_TEMPLATE_BREACH") || !has("SENT_DM_TEMPLATE_THREAT") || !has("SENT_DM_TEMPLATE_VERIFY") || !has("SENT_DM_WEBHOOK_SECRET")) {
+    alerts.push({ id: "sms", severity: "warn", message: "Text alerts coming soon: add SENT_DM_API_KEY, SENT_DM_TEMPLATE_BREACH, SENT_DM_TEMPLATE_THREAT, SENT_DM_TEMPLATE_VERIFY and SENT_DM_WEBHOOK_SECRET." });
+  }
   return alerts;
 }

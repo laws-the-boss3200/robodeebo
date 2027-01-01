@@ -647,6 +647,134 @@ test("install: push not-configured state when VAPID keys are missing", async ({ 
   await shot(page, testInfo, "25-install-push-not-configured");
 });
 
+test("install: text alerts show the coming-soon state when Sent.dm keys are missing", async ({ page }, testInfo) => {
+  await signup(page);
+  await page.goto("/security/install");
+  const banner = page.getByTestId("sms-not-configured");
+  await expect(banner).toBeVisible();
+  await expect(banner).toContainText("Text alerts coming soon");
+  await expect(banner).toContainText("SENT_DM_API_KEY");
+  // The phone form and consent checkbox stay hidden until the owner adds the Sent.dm keys.
+  await expect(page.locator("#sms-phone")).toHaveCount(0);
+  await expect(page.getByTestId("sms-consent")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Send code" })).toHaveCount(0);
+  await shot(page, testInfo, "28-sms-coming-soon");
+});
+
+test("install: text alert opt-in checks the consent box, asks for phone verification and saves toggles", async ({ page }, testInfo) => {
+  await signup(page);
+  interface MockSms {
+    phone: string;
+    verified: boolean;
+    pending: boolean;
+    optIn: boolean;
+    alertBreach: boolean;
+    alertGmail: boolean;
+    alertBlocked: boolean;
+    lastKeyword: string;
+    lastKeywordAt: number;
+    lastDeliveryStatus: string;
+  }
+  let current: MockSms | null = null;
+  let phoneBody: Record<string, unknown> | null = null;
+  let verifyBody: Record<string, unknown> | null = null;
+  const consentBodies: Record<string, unknown>[] = [];
+  const save = (next: MockSms) => {
+    current = next;
+  };
+  await page.route("**/api/sms/settings", (route) =>
+    route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, configured: true, settings: current }) }),
+  );
+  await page.route("**/api/sms/phone", (route) => {
+    phoneBody = route.request().postDataJSON() as Record<string, unknown>;
+    save({ phone: "+••••1234", verified: false, pending: true, optIn: false, alertBreach: true, alertGmail: true, alertBlocked: true, lastKeyword: "", lastKeywordAt: 0, lastDeliveryStatus: "" });
+    return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, verification: "code_sent", settings: current }) });
+  });
+  await page.route("**/api/sms/verify", (route) => {
+    verifyBody = route.request().postDataJSON() as Record<string, unknown>;
+    if (verifyBody.code !== "123456") {
+      return route.fulfill({ status: 400, contentType: "application/json", body: JSON.stringify({ ok: false, error: "That code is not correct. Check the text and try again." }) });
+    }
+    save({ ...(current as MockSms), verified: true, pending: false });
+    return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, verified: true, settings: current }) });
+  });
+  await page.route("**/api/sms/consent", (route) => {
+    const body = route.request().postDataJSON() as Record<string, unknown>;
+    consentBodies.push(body);
+    // Mirror the server rules so the UI error paths are exercised.
+    if (body.optIn === true && body.consent !== true) {
+      return route.fulfill({ status: 400, contentType: "application/json", body: JSON.stringify({ ok: false, error: "Check the consent box to turn on text alerts." }) });
+    }
+    if (body.optIn === true && !body.breach && !body.gmail && !body.blocked) {
+      return route.fulfill({ status: 400, contentType: "application/json", body: JSON.stringify({ ok: false, error: "Choose at least one alert type." }) });
+    }
+    save({
+      ...(current as MockSms),
+      optIn: body.optIn === true,
+      alertBreach: body.breach === true,
+      alertGmail: body.gmail === true,
+      alertBlocked: body.blocked === true,
+    });
+    return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, settings: current }) });
+  });
+
+  await page.goto("/security/install");
+  await expect(page.getByTestId("sms-not-configured")).toHaveCount(0);
+  await expect(page.locator("#sms-phone")).toBeVisible();
+  await page.locator("#sms-phone").fill("+1 (415) 555-1234");
+  await page.getByRole("button", { name: "Send code" }).click();
+  await expect(page.getByRole("status")).toContainText("We sent a 6-digit code to +••••1234.");
+  expect(phoneBody).toEqual({ phone: "+1 (415) 555-1234" });
+  await expect(page.getByTestId("sms-phone-status")).toContainText("Enter the 6-digit code sent to +••••1234.");
+
+  // Wrong code is refused; the right code verifies the phone but does not opt in yet.
+  await page.locator("#sms-code").fill("000000");
+  await page.getByRole("button", { name: "Verify phone" }).click();
+  await expect(alerts(page)).toContainText("That code is not correct.");
+  await page.locator("#sms-code").fill("123456");
+  await page.getByRole("button", { name: "Verify phone" }).click();
+  await expect(page.getByRole("status")).toContainText("Phone verified.");
+  expect(verifyBody).toEqual({ code: "123456" });
+  await expect(page.getByTestId("sms-phone-status")).toContainText("Verified phone: +••••1234");
+  await expect(page.getByText("Text alerts are off.")).toBeVisible();
+  await expect(page.locator("label[for=\"sms-consent\"]")).toContainText("Reply STOP to opt out");
+  await expect(page.locator("#sms-consent")).not.toBeChecked();
+
+  // Saving with the consent box unchecked leaves text alerts off.
+  await page.getByTestId("sms-save").click();
+  await expect(page.getByRole("status")).toContainText("Text alerts are off.");
+  expect(consentBodies).toHaveLength(1);
+  expect(consentBodies[0]).toMatchObject({ optIn: false, consent: false });
+
+  // Consent on but every alert type unchecked: refused before any request.
+  await page.locator("#sms-consent").check();
+  await page.getByTestId("sms-toggle-breach").uncheck();
+  await page.getByTestId("sms-toggle-gmail").uncheck();
+  await page.getByTestId("sms-toggle-blocked").uncheck();
+  await page.getByTestId("sms-save").click();
+  await expect(alerts(page)).toContainText("Choose at least one alert type.");
+  expect(consentBodies).toHaveLength(1);
+
+  // Consent on, breaches and blocked threats on, Gmail findings off: saved explicitly.
+  await page.getByTestId("sms-toggle-breach").check();
+  await page.getByTestId("sms-toggle-blocked").check();
+  await page.getByTestId("sms-save").click();
+  await expect(page.getByRole("status")).toContainText("Text alerts are on.");
+  await expect(page.getByTestId("sms-status")).toContainText("Text alerts are on.");
+  expect(consentBodies[1]).toEqual({ optIn: true, breach: true, gmail: false, blocked: true, consent: true });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await shot(page, testInfo, "29-sms-opt-in");
+
+  // Turning consent off saves optIn false and turns the status off.
+  await page.locator("#sms-consent").uncheck();
+  await page.getByTestId("sms-save").click();
+  await expect(page.getByRole("status")).toContainText("Text alerts are off.");
+  await expect(page.getByTestId("sms-status")).toContainText("Text alerts are off.");
+  expect(consentBodies[2]).toMatchObject({ optIn: false, consent: false });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await shot(page, testInfo, "30-sms-opt-out");
+});
+
 // ---------------------------------------------------------------- extension download page
 
 test("extension page still offers the rebuilt zip", async ({ page }, testInfo) => {

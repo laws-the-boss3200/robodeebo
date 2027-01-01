@@ -120,6 +120,53 @@ export interface PushSubscriptionRow {
   userAgent?: string;
 }
 
+/** One text-alert row per user: phone, verification, consent, toggles and delivery state. */
+export interface SmsSettingsRow {
+  userId: string;
+  phone: string;
+  verified: boolean;
+  verifiedAt: number;
+  optIn: boolean;
+  optInAt: number;
+  consentVersion: string;
+  alertBreach: boolean;
+  alertGmail: boolean;
+  alertBlocked: boolean;
+  codeHash: string;
+  codeExpiresAt: number;
+  codeAttempts: number;
+  lastSentAt: number;
+  lastMessageId: string;
+  lastDeliveryStatus: string;
+  lastKeyword: string;
+  lastKeywordAt: number;
+  updatedAt: number;
+}
+
+function smsRowFrom(r: Record<string, unknown>, fallbackUserId: string): SmsSettingsRow {
+  return {
+    userId: String(r.userId ?? fallbackUserId),
+    phone: String(r.phone ?? ""),
+    verified: Boolean(r.verified),
+    verifiedAt: Number(r.verifiedAt ?? 0),
+    optIn: Boolean(r.optIn),
+    optInAt: Number(r.optInAt ?? 0),
+    consentVersion: String(r.consentVersion ?? ""),
+    alertBreach: Boolean(r.alertBreach),
+    alertGmail: Boolean(r.alertGmail),
+    alertBlocked: Boolean(r.alertBlocked),
+    codeHash: String(r.codeHash ?? ""),
+    codeExpiresAt: Number(r.codeExpiresAt ?? 0),
+    codeAttempts: Number(r.codeAttempts ?? 0),
+    lastSentAt: Number(r.lastSentAt ?? 0),
+    lastMessageId: String(r.lastMessageId ?? ""),
+    lastDeliveryStatus: String(r.lastDeliveryStatus ?? ""),
+    lastKeyword: String(r.lastKeyword ?? ""),
+    lastKeywordAt: Number(r.lastKeywordAt ?? 0),
+    updatedAt: Number(r.updatedAt ?? 0),
+  };
+}
+
 export interface WorkspaceStore {
   /** Returns the stored id, which the backend may assign (Convex does). */
   createAccount(row: AccountRow): Promise<string | void>;
@@ -164,6 +211,9 @@ export interface WorkspaceStore {
   pushSubscriptionsForUser(userId: string): Promise<PushSubscriptionRow[]>;
   savePushSubscription(row: PushSubscriptionRow): Promise<void>;
   removePushSubscription(userId: string, endpoint: string): Promise<boolean>;
+  smsSettingsForUser(userId: string): Promise<SmsSettingsRow | null>;
+  saveSmsSettings(row: SmsSettingsRow): Promise<void>;
+  smsSettingsByPhone(phone: string): Promise<SmsSettingsRow[]>;
 }
 
 // ---------- Convex ----------
@@ -369,6 +419,17 @@ class ConvexStore implements WorkspaceStore {
   removePushSubscription(userId: string, endpoint: string) {
     return this.write<boolean>("push.unsubscribe", { userId, endpoint });
   }
+  async smsSettingsForUser(userId: string) {
+    const row = await this.read<Record<string, unknown> | null>("sms.byUser", { userId });
+    return row ? smsRowFrom(row, userId) : null;
+  }
+  async saveSmsSettings(row: SmsSettingsRow) {
+    await this.write("sms.save", row as unknown as Record<string, unknown>);
+  }
+  async smsSettingsByPhone(phone: string) {
+    const rows = await this.read<Record<string, unknown>[]>("sms.byPhone", { phone });
+    return (rows ?? []).map((r) => smsRowFrom(r, String(r.userId ?? "")));
+  }
 }
 
 // ---------- memory ----------
@@ -388,6 +449,7 @@ export function createMemoryStore(): WorkspaceStore {
   const securityEvents: SecurityEventRow[] = [];
   const breachMonitors = new Map<string, BreachMonitorRow>(); // by id
   const pushSubs = new Map<string, PushSubscriptionRow>(); // by endpoint
+  const smsSettings = new Map<string, SmsSettingsRow>(); // by userId
   const time = () => Date.now();
   let monitorSeq = 0;
 
@@ -522,6 +584,7 @@ export function createMemoryStore(): WorkspaceStore {
       for (let i = securityEvents.length - 1; i >= 0; i--) if (securityEvents[i]!.userId === userId) securityEvents.splice(i, 1);
       for (const [id, row] of breachMonitors) if (row.userId === userId) breachMonitors.delete(id);
       for (const [key, row] of pushSubs) if (row.userId === userId) pushSubs.delete(key);
+      smsSettings.delete(userId);
     },
     async listAccounts() {
       return [...accountsById.values()].map((a) => ({ id: a.id, email: a.email }));
@@ -567,6 +630,16 @@ export function createMemoryStore(): WorkspaceStore {
       const row = pushSubs.get(endpoint);
       if (!row || row.userId !== userId) return false;
       return pushSubs.delete(endpoint);
+    },
+    async smsSettingsForUser(userId) {
+      const row = smsSettings.get(userId);
+      return row ? { ...row } : null;
+    },
+    async saveSmsSettings(row) {
+      smsSettings.set(row.userId, { ...row });
+    },
+    async smsSettingsByPhone(phone) {
+      return [...smsSettings.values()].filter((s) => s.phone === phone).map((s) => ({ ...s }));
     },
   };
 }

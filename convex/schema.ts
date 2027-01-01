@@ -218,6 +218,31 @@ export default defineSchema({
     .index("by_user", ["userId"])
     .index("by_endpoint", ["endpoint"]),
 
+  // Text alert settings (Sent.dm): verified phone, explicit consent, per-type toggles and delivery state.
+  smsSettings: defineTable({
+    userId: v.string(),
+    phone: v.string(),
+    verified: v.boolean(),
+    verifiedAt: v.number(),
+    optIn: v.boolean(),
+    optInAt: v.number(),
+    consentVersion: v.string(),
+    alertBreach: v.boolean(),
+    alertGmail: v.boolean(),
+    alertBlocked: v.boolean(),
+    codeHash: v.string(),
+    codeExpiresAt: v.number(),
+    codeAttempts: v.number(),
+    lastSentAt: v.number(),
+    lastMessageId: v.string(),
+    lastDeliveryStatus: v.string(),
+    lastKeyword: v.string(),
+    lastKeywordAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_user", ["userId"])
+    .index("by_phone", ["phone"]),
+
   // Results of CI / release security audits, shown on the dashboard.
   buildAudits: defineTable({
     commit: v.string(),

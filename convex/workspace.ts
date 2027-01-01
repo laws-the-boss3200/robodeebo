@@ -108,6 +108,14 @@ async function readOp(ctx: QueryCtx, name: string, a: Args) {
       const rows = await ctx.db.query("pushSubscriptions").withIndex("by_user", (q) => q.eq("userId", str(a.userId, "userId"))).take(50);
       return rows.map((r) => ({ id: String(r._id), userId: r.userId, endpoint: r.endpoint, p256dh: r.p256dh, auth: r.auth, createdAt: r.createdAt, userAgent: r.userAgent }));
     }
+    case "sms.byUser": {
+      const row = await ctx.db.query("smsSettings").withIndex("by_user", (q) => q.eq("userId", str(a.userId, "userId"))).unique();
+      return row ?? null;
+    }
+    case "sms.byPhone": {
+      const rows = await ctx.db.query("smsSettings").withIndex("by_phone", (q) => q.eq("phone", String(a.phone ?? "").slice(0, 24))).take(20);
+      return rows.map((r) => ({ ...r }));
+    }
     case "copilot.get": {
       const row = await ctx.db.query("copilotState").withIndex("by_user", (q) => q.eq("userId", str(a.userId, "userId"))).unique();
       return row ? { doc: row.doc, updatedAt: row.updatedAt } : null;
@@ -445,6 +453,34 @@ async function writeOp(ctx: MutationCtx, name: string, a: Args) {
       await ctx.db.delete(existing._id);
       return true;
     }
+    case "sms.save": {
+      const userId = str(a.userId, "userId");
+      const existing = await ctx.db.query("smsSettings").withIndex("by_user", (q) => q.eq("userId", userId)).unique();
+      const doc = {
+        userId,
+        phone: String(a.phone ?? "").slice(0, 24),
+        verified: Boolean(a.verified),
+        verifiedAt: num(a.verifiedAt ?? 0, "verifiedAt"),
+        optIn: Boolean(a.optIn),
+        optInAt: num(a.optInAt ?? 0, "optInAt"),
+        consentVersion: String(a.consentVersion ?? "").slice(0, 40),
+        alertBreach: Boolean(a.alertBreach),
+        alertGmail: Boolean(a.alertGmail),
+        alertBlocked: Boolean(a.alertBlocked),
+        codeHash: String(a.codeHash ?? "").slice(0, 128),
+        codeExpiresAt: num(a.codeExpiresAt ?? 0, "codeExpiresAt"),
+        codeAttempts: num(a.codeAttempts ?? 0, "codeAttempts"),
+        lastSentAt: num(a.lastSentAt ?? 0, "lastSentAt"),
+        lastMessageId: String(a.lastMessageId ?? "").slice(0, 120),
+        lastDeliveryStatus: String(a.lastDeliveryStatus ?? "").slice(0, 40),
+        lastKeyword: String(a.lastKeyword ?? "").slice(0, 20),
+        lastKeywordAt: num(a.lastKeywordAt ?? 0, "lastKeywordAt"),
+        updatedAt: num(a.updatedAt ?? Date.now(), "updatedAt"),
+      };
+      if (existing) await ctx.db.patch(existing._id, doc);
+      else await ctx.db.insert("smsSettings", doc);
+      return true;
+    }
     case "account.delete": {
       const userId = str(a.userId, "userId");
       const secEvents = await ctx.db.query("securityEvents").withIndex("by_user_at", (q) => q.eq("userId", userId)).take(500);
@@ -453,6 +489,8 @@ async function writeOp(ctx: MutationCtx, name: string, a: Args) {
       for (const row of monitors) await ctx.db.delete(row._id);
       const pushSubs = await ctx.db.query("pushSubscriptions").withIndex("by_user", (q) => q.eq("userId", userId)).take(100);
       for (const row of pushSubs) await ctx.db.delete(row._id);
+      const smsRows = await ctx.db.query("smsSettings").withIndex("by_user", (q) => q.eq("userId", userId)).take(10);
+      for (const row of smsRows) await ctx.db.delete(row._id);
       const sessions = await ctx.db.query("sessions").withIndex("by_user", (q) => q.eq("userId", userId)).take(200);
       for (const row of sessions) await ctx.db.delete(row._id);
       const devices = await ctx.db.query("devices").withIndex("by_user", (q) => q.eq("userId", userId)).take(200);
