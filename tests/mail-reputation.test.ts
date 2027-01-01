@@ -37,19 +37,34 @@ describe("Google Safe Browsing", () => {
 describe("URLhaus", () => {
   it("flags a listed URL", async () => {
     const fetchImpl = vi.fn(async () => jsonResponse({ query_status: "ok", threat: "malware_download", url_status: "online" }));
-    const result = await checkUrlhaus("https://evil.example/x", { fetchImpl: fetchImpl as unknown as typeof fetch });
+    const result = await checkUrlhaus("https://evil.example/x", { urlhausAuthKey: "uh-key", fetchImpl: fetchImpl as unknown as typeof fetch });
     expect(result.verdict).toBe("flagged");
     expect(result.detail).toContain("malware_download");
   });
 
   it("clears a URL that is not listed", async () => {
     const fetchImpl = vi.fn(async () => jsonResponse({ query_status: "no_results" }));
-    expect((await checkUrlhaus("https://ok.example", { fetchImpl: fetchImpl as unknown as typeof fetch })).verdict).toBe("safe");
+    expect((await checkUrlhaus("https://ok.example", { urlhausAuthKey: "uh-key", fetchImpl: fetchImpl as unknown as typeof fetch })).verdict).toBe("safe");
   });
 
   it("is unverified on any other answer", async () => {
     const fetchImpl = vi.fn(async () => jsonResponse({ query_status: "is_blacklisted" }));
-    expect((await checkUrlhaus("https://ok.example", { fetchImpl: fetchImpl as unknown as typeof fetch })).verdict).toBe("unknown");
+    expect((await checkUrlhaus("https://ok.example", { urlhausAuthKey: "uh-key", fetchImpl: fetchImpl as unknown as typeof fetch })).verdict).toBe("unknown");
+  });
+
+  it("sends the Auth-Key header when a key is configured", async () => {
+    const fetchImpl = vi.fn(async () => jsonResponse({ query_status: "no_results" }));
+    await checkUrlhaus("https://ok.example", { urlhausAuthKey: "uh-key", fetchImpl: fetchImpl as unknown as typeof fetch });
+    const init = (fetchImpl.mock.calls[0] as unknown as [unknown, RequestInit])[1];
+    expect((init.headers as Record<string, string>)["Auth-Key"]).toBe("uh-key");
+  });
+
+  it("is skipped, without a network call, when no Auth-Key is configured", async () => {
+    const fetchImpl = vi.fn(async () => jsonResponse({ query_status: "no_results" }));
+    const result = await checkUrlhaus("https://ok.example", { fetchImpl: fetchImpl as unknown as typeof fetch });
+    expect(result.verdict).toBe("skipped");
+    expect(result.detail).toBe("not configured, skipped");
+    expect(fetchImpl).not.toHaveBeenCalled();
   });
 });
 
@@ -90,6 +105,17 @@ describe("verdict combination", () => {
     const report = combineReport([{ source: "URLhaus", verdict: "safe", detail: "not listed" }], true);
     expect(report.verdict).toBe("unverified");
   });
+
+  it("clears a link on Safe Browsing alone when URLhaus is not configured", async () => {
+    const fetchImpl = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("safebrowsing")) return jsonResponse({});
+      return jsonResponse({ error: "Unauthorized" }, 401);
+    });
+    const report = await checkUrl("https://ok.example", { safeBrowsingKey: "key", fetchImpl: fetchImpl as unknown as typeof fetch });
+    expect(report.verdict).toBe("safe");
+    expect(report.sources.find((s) => s.source === "URLhaus")!.verdict).toBe("skipped");
+  });
 });
 
 describe("checkUrl", () => {
@@ -99,7 +125,7 @@ describe("checkUrl", () => {
       if (url.includes("safebrowsing")) return jsonResponse({});
       return jsonResponse({ query_status: "no_results" });
     });
-    const report = await checkUrl("https://ok.example", { safeBrowsingKey: "key", fetchImpl: fetchImpl as unknown as typeof fetch });
+    const report = await checkUrl("https://ok.example", { safeBrowsingKey: "key", urlhausAuthKey: "uh-key", fetchImpl: fetchImpl as unknown as typeof fetch });
     expect(report.verdict).toBe("safe");
     expect(report.sources.map((s) => s.source)).toEqual(["Google Safe Browsing", "URLhaus"]);
   });
@@ -108,5 +134,16 @@ describe("checkUrl", () => {
     const fetchImpl = vi.fn(async () => jsonResponse({ query_status: "no_results" }));
     const report = await checkUrl("https://ok.example", { fetchImpl: fetchImpl as unknown as typeof fetch });
     expect(report.verdict).toBe("unverified");
+  });
+
+  it("clears a link on Safe Browsing alone when URLhaus is not configured", async () => {
+    const fetchImpl = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("safebrowsing")) return jsonResponse({});
+      return jsonResponse({ error: "Unauthorized" }, 401);
+    });
+    const report = await checkUrl("https://ok.example", { safeBrowsingKey: "key", fetchImpl: fetchImpl as unknown as typeof fetch });
+    expect(report.verdict).toBe("safe");
+    expect(report.sources.find((s) => s.source === "URLhaus")!.verdict).toBe("skipped");
   });
 });

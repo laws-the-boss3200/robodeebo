@@ -1,5 +1,6 @@
 // Link reputation. Two independent sources: Google Safe Browsing plus URLhaus
-// (abuse.ch), which needs no key. A link is only "safe" when every configured
+// (abuse.ch). URLhaus now requires an Auth-Key; without URLHAUS_AUTH_KEY it is
+// skipped (not counted as a failed check) instead of answering 401. A link is only "safe" when every configured
 // source answered and none flagged it; anything else is unverified, and
 // unverified never gets delivered.
 
@@ -7,7 +8,8 @@ export type ReputationVerdict = "safe" | "flagged" | "unverified";
 
 export interface SourceResult {
   source: string;
-  verdict: "safe" | "flagged" | "unknown";
+  /** "skipped": the source is not configured, so it was not consulted and does not count against the link. */
+  verdict: "safe" | "flagged" | "unknown" | "skipped";
   detail: string;
 }
 
@@ -20,6 +22,8 @@ export interface ReputationReport {
 export interface ReputationDeps {
   /** Google Safe Browsing API key. When absent, GSB is not claimed as a source. */
   safeBrowsingKey?: string;
+  /** URLhaus Auth-Key. When absent, URLhaus is skipped rather than called (it answers 401 without a key). */
+  urlhausAuthKey?: string;
   /** Injected for tests; production uses global fetch. */
   fetchImpl?: typeof fetch;
   timeoutMs?: number;
@@ -72,14 +76,18 @@ export async function checkSafeBrowsing(urls: string[], key: string, deps: Reput
   }
 }
 
-/** URLhaus lookup: malware distribution URLs, keyless. */
+export const URLHAUS_SKIPPED_DETAIL = "not configured, skipped";
+
+/** URLhaus lookup: malware distribution URLs. Requires an Auth-Key; skipped when none is configured. */
 export async function checkUrlhaus(url: string, deps: ReputationDeps = {}): Promise<SourceResult> {
+  const authKey = (deps.urlhausAuthKey ?? "").trim();
+  if (!authKey) return { source: "URLhaus", verdict: "skipped", detail: URLHAUS_SKIPPED_DETAIL };
   if (!url) return { source: "URLhaus", verdict: "unknown", detail: "no URL" };
   const fetchImpl = withTimeout(deps.fetchImpl ?? fetch, deps.timeoutMs ?? 4000);
   try {
     const res = await fetchImpl(URLHAUS_ENDPOINT, {
       method: "POST",
-      headers: { "content-type": "application/x-www-form-urlencoded" },
+      headers: { "content-type": "application/x-www-form-urlencoded", "Auth-Key": authKey },
       body: new URLSearchParams({ url }).toString(),
     });
     if (!res.ok) return { source: "URLhaus", verdict: "unknown", detail: `HTTP ${res.status}` };

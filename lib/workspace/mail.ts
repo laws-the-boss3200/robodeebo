@@ -99,7 +99,7 @@ export async function syncMailbox(input: {
       const history = await store.senderHistory(userId, domain);
       const scan = await scanMessage(message, {
         now,
-        reputation: { safeBrowsingKey: reputationKey(), fetchImpl },
+        reputation: { safeBrowsingKey: reputationKey(), urlhausAuthKey: getEnv().URLHAUS_AUTH_KEY, fetchImpl },
         sender: { historyFor: () => history },
         head: headFetcher(fetchImpl),
       });

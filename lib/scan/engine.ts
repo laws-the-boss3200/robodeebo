@@ -9,18 +9,18 @@ import { checkSafeBrowsing, checkUrlhaus, type SourceResult } from "@/lib/mail/r
 import {
   MAX_REDIRECT_HOPS,
   domainOf,
-  followRedirects,
   hostOf,
   stripTracking,
   unwindUrl,
   type FollowResult,
-  type HeadFetcher,
 } from "@/lib/mail/urls";
 import { checkTls, type TlsInfo } from "./tls";
 import { lookupWhois, type WhoisInfo } from "./whois";
 
 export const SCAN_TIMEOUT_MS = 2500;
+/** Kept for compatibility: the old whole-chain budget. Redirects now use a per-hop timeout. */
 export const REDIRECT_BUDGET_MS = 1500;
+export const REDIRECT_HOP_TIMEOUT_MS = 2000;
 export const CACHE_TTL_MS = 60 * 60 * 1000;
 export const CACHE_MAX = 500;
 export const NEW_DOMAIN_DAYS = 30;
@@ -53,6 +53,8 @@ export interface ScanResult {
 export interface ScanDeps {
   fetchImpl?: typeof fetch;
   safeBrowsingKey?: string;
+  /** Optional URLhaus Auth-Key. Without it URLhaus is skipped and not counted against the verdict. */
+  urlhausAuthKey?: string;
   now?: number;
   timeoutMs?: number;
   whoisLookup?: typeof lookupWhois;
@@ -299,42 +301,105 @@ function withDeadline<T>(promise: Promise<T>, ms: number, fallback: () => T): Pr
   });
 }
 
-function safeHead(fetchImpl: typeof fetch, timeoutMs: number): HeadFetcher {
-  return async (url: string) => {
-    const host = hostOf(url);
-    if (!host || isPrivateHost(host)) throw new Error("blocked redirect to a private or local address");
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
-    try {
-      const res = await fetchImpl(url, {
-        method: "HEAD",
-        redirect: "manual",
-        signal: controller.signal,
-        headers: { "user-agent": "RoboDeebo-Scanner/1.0", accept: "*/*" },
-      });
-      void res.body?.cancel().catch(() => undefined);
-      return { status: res.status, location: res.headers.get("location") };
-    } finally {
-      clearTimeout(timer);
-    }
-  };
+const REDIRECT_UA = "RoboDeebo-Scanner/1.0";
+
+interface HopResponse {
+  status: number;
+  location: string | null;
 }
 
-async function followWithBudget(start: string, fetcher: HeadFetcher, timeoutMs: number): Promise<FollowResult> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
+async function requestHop(fetchImpl: typeof fetch, url: string, method: "HEAD" | "GET", timeoutMs: number): Promise<HopResponse> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    return await Promise.race([
-      followRedirects(start, fetcher, MAX_REDIRECT_HOPS),
-      new Promise<FollowResult>((resolve) => {
-        timer = setTimeout(
-          () => resolve({ finalUrl: start, hops: 0, chain: [start], loop: false, error: "redirect check timed out" }),
-          timeoutMs,
-        );
-      }),
-    ]);
+    const res = await fetchImpl(url, {
+      method,
+      redirect: "manual",
+      signal: controller.signal,
+      headers: { "user-agent": REDIRECT_UA, accept: "*/*" },
+    });
+    void res.body?.cancel().catch(() => undefined);
+    return { status: res.status, location: res.headers.get("location") };
   } finally {
-    if (timer) clearTimeout(timer);
+    clearTimeout(timer);
   }
+}
+
+function isRedirect(res: HopResponse): boolean {
+  return res.status >= 300 && res.status < 400 && Boolean(res.location);
+}
+
+/**
+ * One hop: HEAD first. Some hosts stall, reset or refuse HEAD (405/501) or answer
+ * it differently, so fall back to GET with manual redirect handling. The body is
+ * never read. Every hop has its own timeout.
+ */
+async function fetchHop(fetchImpl: typeof fetch, url: string, timeoutMs: number): Promise<HopResponse> {
+  let head: HopResponse | null = null;
+  let headError: unknown = null;
+  try {
+    head = await requestHop(fetchImpl, url, "HEAD", timeoutMs);
+  } catch (e) {
+    headError = e;
+  }
+  if (head && isRedirect(head)) return head;
+  const headInconclusive = !head || head.status === 405 || head.status === 501 || head.status === 403 || head.status >= 500;
+  if (!headInconclusive) return head!;
+  try {
+    const get = await requestHop(fetchImpl, url, "GET", timeoutMs);
+    if (isRedirect(get) || !head) return get;
+    return head;
+  } catch (e) {
+    if (head) return head;
+    throw headError ?? e;
+  }
+}
+
+/**
+ * Follow redirects hop by hop with a per-hop timeout and a hop cap. Unlike a
+ * single race over the whole chain, a slow or failing later hop keeps the
+ * redirects already followed, so the furthest confirmed destination is reported.
+ * Private and local addresses are refused before every request (SSRF guard).
+ */
+async function followScannerRedirects(
+  start: string,
+  fetchImpl: typeof fetch,
+  hopTimeoutMs: number,
+  maxHops = MAX_REDIRECT_HOPS,
+): Promise<FollowResult> {
+  const chain: string[] = [start];
+  const seen = new Set<string>([start]);
+  let current = start;
+  for (let hops = 1; hops <= maxHops; hops++) {
+    const host = hostOf(current);
+    if (!/^https?:\/\//i.test(current) || !host || isPrivateHost(host)) {
+      return { finalUrl: current, hops: hops - 1, chain, loop: false, error: "blocked redirect to a private or local address" };
+    }
+    let res: HopResponse;
+    try {
+      res = await fetchHop(fetchImpl, current, hopTimeoutMs);
+    } catch (e) {
+      const aborted = e instanceof Error && (e.name === "AbortError" || /abort/i.test(e.message));
+      const detail = aborted ? "redirect check timed out" : e instanceof Error ? e.message : String(e);
+      return { finalUrl: current, hops: hops - 1, chain, loop: false, error: detail };
+    }
+    if (!isRedirect(res)) return { finalUrl: current, hops: hops - 1, chain, loop: false, error: null };
+    let next: string;
+    try {
+      next = new URL(res.location!, current).toString();
+    } catch {
+      return { finalUrl: current, hops: hops - 1, chain, loop: false, error: "malformed redirect target" };
+    }
+    const nextHost = hostOf(next);
+    if (!/^https?:\/\//i.test(next) || !nextHost || isPrivateHost(nextHost)) {
+      return { finalUrl: next, hops, chain: [...chain, next], loop: false, error: "blocked redirect to a private or local address" };
+    }
+    if (seen.has(next)) return { finalUrl: next, hops: hops - 1, chain: [...chain, next], loop: true, error: "redirect loop" };
+    seen.add(next);
+    chain.push(next);
+    current = next;
+  }
+  return { finalUrl: current, hops: maxHops, chain, loop: false, error: "redirect limit reached" };
 }
 
 // ---------- cache and anonymized feed ----------
@@ -380,8 +445,10 @@ export function scanFeed(): { recent: ScanVerdict[]; counts: Record<ScanVerdict,
 
 export async function scanUrl(raw: string, deps: ScanDeps = {}): Promise<ScanResult> {
   const started = deps.now ?? Date.now();
+  // Duration is always measured on the real clock; deps.now only fixes the cache age and WHOIS dates.
+  const clockStart = Date.now();
   const timeoutMs = deps.timeoutMs ?? SCAN_TIMEOUT_MS;
-  const redirectBudgetMs = Math.min(timeoutMs, REDIRECT_BUDGET_MS);
+  const hopTimeoutMs = Math.min(timeoutMs, REDIRECT_HOP_TIMEOUT_MS);
   const fetchImpl = deps.fetchImpl ?? fetch;
   const input = raw.trim().slice(0, 2048);
   const unwound = unwindUrl(input);
@@ -390,12 +457,12 @@ export async function scanUrl(raw: string, deps: ScanDeps = {}): Promise<ScanRes
   if (cacheKey) {
     const hit = cache.get(cacheKey);
     if (hit && started - hit.at < CACHE_TTL_MS) {
-      return { ...hit.result, cached: true, elapsedMs: Date.now() - started };
+      return { ...hit.result, cached: true, elapsedMs: hit.result.elapsedMs };
     }
   }
 
   const finish = (result: Omit<ScanResult, "cached" | "elapsedMs">): ScanResult => {
-    const full: ScanResult = { ...result, cached: false, elapsedMs: Date.now() - started };
+    const full: ScanResult = { ...result, cached: false, elapsedMs: Date.now() - clockStart };
     noteVerdict(full.verdict);
     if (cacheKey) {
       if (cache.size >= CACHE_MAX) {
@@ -428,7 +495,7 @@ export async function scanUrl(raw: string, deps: ScanDeps = {}): Promise<ScanRes
 
   // 2. Follow redirects to the real destination.
   const start = stripTracking(unwound.url);
-  const followed = await followWithBudget(start, safeHead(fetchImpl, timeoutMs), redirectBudgetMs);
+  const followed = await followScannerRedirects(start, fetchImpl, hopTimeoutMs);
   let finalUrl = followed.finalUrl;
   const hops = followed.hops;
   const redirectLoop = followed.loop;
@@ -468,6 +535,7 @@ export async function scanUrl(raw: string, deps: ScanDeps = {}): Promise<ScanRes
   const whoisFn = deps.whoisLookup ?? lookupWhois;
   const tlsFn = deps.tlsCheck ?? checkTls;
   const key = deps.safeBrowsingKey ?? "";
+  const urlhausKey = (deps.urlhausAuthKey ?? "").trim();
 
   const deadlineMs = timeoutMs + 50;
   const reputationPromise = Promise.all([
@@ -477,7 +545,7 @@ export async function scanUrl(raw: string, deps: ScanDeps = {}): Promise<ScanRes
       detail: "timed out",
     })),
     /^https?:\/\//i.test(finalUrl)
-      ? withDeadline<SourceResult>(checkUrlhaus(finalUrl, { fetchImpl, timeoutMs }), deadlineMs, () => ({
+      ? withDeadline<SourceResult>(checkUrlhaus(finalUrl, { fetchImpl, timeoutMs, urlhausAuthKey: urlhausKey }), deadlineMs, () => ({
           source: "URLhaus",
           verdict: "unknown",
           detail: "timed out",
@@ -508,6 +576,8 @@ export async function scanUrl(raw: string, deps: ScanDeps = {}): Promise<ScanRes
     reputationCheck = check("reputation", "fail", flaggedSources.map((s) => `${s.source}: ${s.detail}`).join("; "));
   } else if (unknownSources.length > 0) {
     reputationCheck = check("reputation", "unknown", [...new Set(unknownSources.map(describeUnknownSource))].join("; "));
+  } else if (urlhaus.verdict === "skipped") {
+    reputationCheck = check("reputation", "pass", "Not listed by Google Safe Browsing. URLhaus not configured, skipped");
   } else {
     reputationCheck = check("reputation", "pass", "Not listed by Google Safe Browsing or URLhaus");
   }

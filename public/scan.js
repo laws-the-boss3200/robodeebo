@@ -97,7 +97,8 @@
     var head = el('div', 'verdict-head');
     head.appendChild(el('span', verdictClass(data.verdict), verdictLabel(data.verdict)));
     if (typeof data.elapsedMs === 'number') {
-      head.appendChild(el('span', 'verdict-time', 'Checked in ' + (data.elapsedMs / 1000).toFixed(1) + 's'));
+      var seconds = (data.elapsedMs / 1000).toFixed(1) + 's';
+      head.appendChild(el('span', 'verdict-time', data.cached ? 'Cached · checked in ' + seconds : 'Checked in ' + seconds));
     }
     card.appendChild(head);
 
