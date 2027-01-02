@@ -38,6 +38,8 @@ jobs:
         run: npm run bench:security
       - name: Dependency audit (production deps, high+)
         run: npm audit --omit=dev --audit-level=high
+      - name: Convex typecheck
+        run: npx tsc -p convex --noEmit
       - name: Production build
         run: npm run build
       - name: Upload benchmark report

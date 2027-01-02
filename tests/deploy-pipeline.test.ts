@@ -11,7 +11,7 @@ import {
   type GoodDeploymentsRecord,
 } from "../scripts/deploy/lib";
 import { APPROVED_IMAGES, EXPECTED_TITLE, HARMLESS_URL, PHISHING_URL, runLiveSmoke } from "../scripts/deploy/live-smoke-lib";
-import { readVercelConfig, rollbackProduction } from "../scripts/deploy/vercel";
+import { getDeploymentBuildLogTail, readVercelConfig, redactSecrets, rollbackProduction, waitForDeploymentReady } from "../scripts/deploy/vercel";
 
 type Handler = (req: IncomingMessage, body: string, res: ServerResponse) => void | Promise<void>;
 
@@ -203,6 +203,54 @@ describe("rollbackProduction", () => {
     await expect(
       rollbackProduction(config(), { deploymentId: "dpl_good" }, { aliasTimeoutMs: 60, aliasIntervalMs: 10 }),
     ).rejects.toThrow(/Rollback to dpl_good failed/);
+  });
+});
+
+describe("failed deployment build logs", () => {
+  it("redacts the API token and secret-looking env values", () => {
+    const out = redactSecrets("token=tok_12345678 secret=verysecretvalue ok", "tok_12345678", { MY_SECRET: "verysecretvalue", SMALL: "keepme" });
+    expect(out).toBe("token=*** secret=*** ok");
+  });
+
+  it("prints the tail of the build log when a deployment fails", async () => {
+    const seenQueries: string[] = [];
+    const { server, base } = await listen((req, _body, res) => {
+      const url = new URL(req.url ?? "/", "http://localhost");
+      const json = (status: number, payload: unknown) => {
+        res.writeHead(status, { "content-type": "application/json" });
+        res.end(JSON.stringify(payload));
+      };
+      if (url.pathname === "/v13/deployments/dpl_bad") {
+        json(200, { id: "dpl_bad", url: "dpl_bad.vercel.app", readyState: "ERROR", errorMessage: "Command failed" });
+        return;
+      }
+      if (url.pathname === "/v3/deployments/dpl_bad/events") {
+        seenQueries.push(url.search);
+        json(200, {
+          events: [
+            { payload: { text: "Convex typecheck failed with token tok_12345678" } },
+            { payload: { text: "second line\nthird line" } },
+          ],
+        });
+        return;
+      }
+      json(404, { error: { message: "not found" } });
+    });
+    try {
+      const cfg = readVercelConfig({ VERCEL_TOKEN: "tok_12345678", VERCEL_API_BASE: base, VERCEL_PROJECT_ID: "prj_test", VERCEL_TEAM_ID: "team_test" });
+      const lines: string[] = [];
+      await expect(
+        waitForDeploymentReady(cfg, "dpl_bad", { timeoutMs: 1000, intervalMs: 5, log: (line) => lines.push(line) }),
+      ).rejects.toThrow(/ended in state ERROR: Command failed/);
+      expect(seenQueries.some((q) => q.includes("builds=1"))).toBe(true);
+      expect(lines.join("\n")).toContain("Convex typecheck failed with token ***");
+      expect(lines.join("\n")).toContain("third line");
+      expect(lines.join("\n")).not.toContain("tok_12345678");
+      const tail = await getDeploymentBuildLogTail(cfg, "dpl_bad", 1);
+      expect(tail).toEqual(["third line"]);
+    } finally {
+      await closeServer(server);
+    }
   });
 });
 
