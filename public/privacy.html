@@ -37,7 +37,7 @@
     <div class="wrap narrow">
       <p class="eyebrow">LEGAL</p>
       <h1>Privacy Policy</h1>
-      <p class="section-lead">Last updated: December 3, 2026</p>
+      <p class="section-lead">Last updated: January 1, 2027</p>
 
       <p>Robo Deebo reads incoming mail so it can flag phishing, impersonation and malicious links. This policy explains exactly what is stored, how long it is kept, and how to remove it.</p>
 
@@ -51,6 +51,16 @@
 
       <h2>Mail access</h2>
       <p>Connecting Gmail asks Google for read-only access to your mail. Deebo uses it to fetch messages for scanning; it does not send, delete, label or move anything in your mailbox. OAuth tokens are encrypted at rest.</p>
+
+      <h2 id="extension">Browser extension</h2>
+      <p>The Robo Deebo extension for Chrome and Edge checks links for you. Here is exactly what it does with your data.</p>
+      <ul>
+        <li><strong>What is sent:</strong> only web addresses. The extension sends the address of each link it badges (links you can see on a page, including in Gmail) and the address of each page you open, to the Robo Deebo scanner at www.robodeebo.online. The part after a <code>#</code> and any username or password in an address are removed first. Page text, mail content, form entries and cookies from other sites are never sent.</li>
+        <li><strong>What is skipped:</strong> links back to the site you are on, Gmail's own account pages, private and local network addresses, and anything that isn't http or https.</li>
+        <li><strong>What the scanner does with an address:</strong> it checks it the same way the public scanner does, including Google Safe Browsing and URLhaus (abuse.ch). The address is not stored with your IP address or account. The scanner keeps a result in memory for up to an hour to answer repeat checks, and the public ticker counts verdicts only, never addresses.</li>
+        <li><strong>What is cached in your browser:</strong> verdicts are saved in the extension's local storage on your computer: Safe for 6 hours, Caution for 1 hour, Avoid for 24 hours, and failed checks for 2 minutes, up to 2,000 addresses. Your auto-block setting is saved there too. Sites you choose to proceed to are remembered only until you close the browser. Removing the extension deletes all of it.</li>
+        <li><strong>Pro check:</strong> when you use auto-block, the extension asks robodeebo.online whether your signed-in account has an active Pro pass, using your existing Robo Deebo sign-in cookie. The answer is kept for up to 10 minutes and is cleared when the browser closes. Nothing else about your account is read.</li>
+      </ul>
 
       <h2>How long we keep it</h2>
       <ul>

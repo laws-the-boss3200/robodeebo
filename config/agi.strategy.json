@@ -111,7 +111,7 @@
   },
   "routing": {
     "channels": [
-      { "id": "owner-email", "kind": "email", "targetEnv": "AGI_ALERT_EMAIL", "description": "Direct mail to the account owner." },
+      { "id": "owner-email", "kind": "email", "targetEnv": "AGI_ALERT_EMAIL", "defaultTo": "3twobuilder@gmail.com", "description": "Direct mail to the account owner." },
       { "id": "ops-webhook", "kind": "webhook", "targetEnv": "AGI_ALERT_WEBHOOK_URL", "description": "POST JSON to an operations endpoint (Slack, PagerDuty, n8n)." },
       { "id": "digest", "kind": "digest", "targetEnv": "AGI_DIGEST_EMAIL", "description": "Batched into the weekly summary instead of a live alert." }
     ]

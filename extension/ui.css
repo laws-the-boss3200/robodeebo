@@ -1,0 +1,38 @@
+:root {
+  --bg: #0a0a0b;
+  --surface: #121114;
+  --surface-2: #17141a;
+  --border: rgba(176, 141, 60, 0.22);
+  --border-strong: rgba(176, 141, 60, 0.42);
+  --text: #ede8e0;
+  --muted: #a59f96;
+  --gold: #b08d3c;
+  --gold-hi: #c9a24b;
+  --wine: #4a0e1c;
+  --wine-2: #5a1424;
+  --visor: #e3262f;
+  --safe: #1f9d55;
+  --caution: #c8941a;
+  --avoid: #d4202c;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 "Inter Tight", system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; }
+a { color: var(--gold-hi); }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 800; letter-spacing: 0.12em; font-size: 13px; }
+.helmet { position: relative; width: 30px; height: 26px; border-radius: 9px; background: #1b1c22; box-shadow: inset 0 0 0 1px #2c2f3a; flex: none; }
+.helmet::after { content: ""; position: absolute; left: 4px; right: 4px; top: 9px; height: 6px; border-radius: 4px; background: var(--visor); box-shadow: 0 0 10px 2px rgba(227, 38, 47, 0.65); }
+.visor-line { height: 2px; background: linear-gradient(90deg, transparent, var(--visor), transparent); box-shadow: 0 0 12px rgba(227, 38, 47, 0.7); }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 18px; border-radius: 8px; font: 600 14px/1 inherit; font-family: inherit; cursor: pointer; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); }
+.btn:hover { border-color: var(--gold-hi); color: var(--gold-hi); }
+.btn-primary { background: var(--wine); border-color: rgba(176, 141, 60, 0.45); }
+.btn-primary:hover { background: var(--wine-2); color: var(--text); }
+.btn:disabled { opacity: 0.6; cursor: progress; }
+.chip { display: inline-flex; align-items: center; gap: 5px; border-radius: 999px; padding: 3px 10px; font-weight: 700; font-size: 12px; color: #fff; }
+.chip-safe { background: var(--safe); }
+.chip-caution { background: var(--caution); }
+.chip-avoid { background: var(--avoid); }
+.chip-unknown, .chip-pending { background: #5b6170; }
+.muted { color: var(--muted); }
+.tag { font-size: 10px; font-weight: 800; letter-spacing: 0.1em; color: #1a1408; background: var(--gold-hi); border-radius: 4px; padding: 2px 5px; }
+ul.reasons { margin: 8px 0 0; padding-left: 18px; }
+ul.reasons li { margin: 2px 0; }

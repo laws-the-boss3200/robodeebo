@@ -57,7 +57,7 @@ describe("navigation and links", () => {
     const links = [...LANDING.matchAll(/href="([^"]+)"/g)].map((m) => m[1]!).filter((h) => !/^(#|mailto:|https?:)/.test(h));
     const exists = (href: string) => {
       const clean = href.replace(/\/$/, "") || "/";
-      if (clean === "/" || clean === "/dashboard" || clean === "/login" || clean === "/signup" || clean === "/threat-engine" || clean === "/privacy" || clean === "/ecosystem" || clean === "/scan") return true;
+      if (clean === "/extension" || clean === "/" || clean === "/dashboard" || clean === "/login" || clean === "/signup" || clean === "/threat-engine" || clean === "/privacy" || clean === "/ecosystem" || clean === "/scan") return true;
       const file = clean.startsWith("/") ? `public${clean}` : `public/${clean}`;
       return existsSync(join(root, file));
     };
@@ -245,5 +245,35 @@ describe("search visibility", () => {
   it("does not send a noindex header and does not leak the verdict header", () => {
     expect(MIDDLEWARE).not.toMatch(/x-robots-tag/i);
     expect(MIDDLEWARE.toLowerCase()).not.toContain("x-deebo-verdict");
+  });
+});
+
+describe("browser extension pages", () => {
+  const EXT = read("public/extension.html");
+
+  it("links the homepage to the install page", () => {
+    expect(LANDING).toContain("Install the extension");
+    expect(LANDING).toContain('href="/extension"');
+    expect(NEXT_CONFIG).toContain('source: "/extension", destination: "/extension.html"');
+    expect(NEXT_CONFIG).toContain('source: "/extension.html", destination: "/extension", statusCode: 301');
+    expect(read("public/sitemap.xml")).toContain("<loc>https://www.robodeebo.online/extension</loc>");
+  });
+
+  it("offers the packaged zip with install steps and no fake store link", () => {
+    expect(EXT).toContain('href="/downloads/robodeebo-extension.zip"');
+    expect(EXT).toContain("The Chrome Web Store listing is coming.");
+    expect(EXT).toContain("chrome://extensions");
+    expect(EXT).toContain("edge://extensions");
+    expect(EXT).toContain("Load unpacked");
+    expect(EXT).not.toMatch(/chromewebstore\.google\.com|chrome\.google\.com\/webstore|lorem ipsum/i);
+    expect(EXT).toContain('rel="canonical" href="https://www.robodeebo.online/extension"');
+    expect(EXT).toContain('property="og:title"');
+  });
+
+  it("explains the extension in the privacy policy", () => {
+    expect(PRIVACY).toContain('<h2 id="extension">Browser extension</h2>');
+    expect(PRIVACY).toMatch(/only web addresses/i);
+    expect(PRIVACY).toContain("Safe for 6 hours, Caution for 1 hour, Avoid for 24 hours");
+    expect(PRIVACY).toMatch(/Page text, mail content, form entries and cookies from other sites are never sent/);
   });
 });

@@ -175,6 +175,7 @@ function PublicNav({ onSignOut }: { onSignOut?: () => void }) {
           <a href="/" className={NAV_LINK}>Home</a>
           <a href="/threat-engine" className={NAV_LINK}>Threat engine</a>
           <a href="/ecosystem" className={NAV_LINK}>Ecosystem</a>
+          <a href="/security" className={NAV_LINK}>Security</a>
           <a href="/dashboard" className="inline-flex min-h-11 items-center whitespace-nowrap px-0.5 text-goldHi sm:px-1">Dashboard</a>
           {onSignOut ? (
             <button onClick={onSignOut} className="tap whitespace-nowrap rounded-md border border-gold/25 px-2 py-2 text-dim hover:text-ink sm:px-3">Sign out</button>

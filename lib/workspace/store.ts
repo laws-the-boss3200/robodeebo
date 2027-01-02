@@ -83,6 +83,90 @@ export interface EntitlementRow {
   createdAt: number;
 }
 
+export interface SecurityEventRow {
+  id?: string;
+  userId: string;
+  at: number;
+  kind: string;
+  severity: "info" | "good" | "warn" | "danger";
+  title: string;
+  detail: string;
+}
+
+export interface BreachMonitorRow {
+  id: string;
+  userId: string;
+  email: string;
+  verified: boolean;
+  method: string;
+  codeHash: string;
+  codeExpiresAt: number;
+  codeAttempts: number;
+  createdAt: number;
+  verifiedAt: number;
+  lastCheckedAt: number;
+  verdict: string;
+  breaches: { name: string; date: string; domain?: string }[];
+  lastAlertAt: number;
+}
+
+export interface PushSubscriptionRow {
+  id?: string;
+  userId: string;
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+  createdAt: number;
+  userAgent?: string;
+}
+
+/** One text-alert row per user: phone, verification, consent, toggles and delivery state. */
+export interface SmsSettingsRow {
+  userId: string;
+  phone: string;
+  verified: boolean;
+  verifiedAt: number;
+  optIn: boolean;
+  optInAt: number;
+  consentVersion: string;
+  alertBreach: boolean;
+  alertGmail: boolean;
+  alertBlocked: boolean;
+  codeHash: string;
+  codeExpiresAt: number;
+  codeAttempts: number;
+  lastSentAt: number;
+  lastMessageId: string;
+  lastDeliveryStatus: string;
+  lastKeyword: string;
+  lastKeywordAt: number;
+  updatedAt: number;
+}
+
+function smsRowFrom(r: Record<string, unknown>, fallbackUserId: string): SmsSettingsRow {
+  return {
+    userId: String(r.userId ?? fallbackUserId),
+    phone: String(r.phone ?? ""),
+    verified: Boolean(r.verified),
+    verifiedAt: Number(r.verifiedAt ?? 0),
+    optIn: Boolean(r.optIn),
+    optInAt: Number(r.optInAt ?? 0),
+    consentVersion: String(r.consentVersion ?? ""),
+    alertBreach: Boolean(r.alertBreach),
+    alertGmail: Boolean(r.alertGmail),
+    alertBlocked: Boolean(r.alertBlocked),
+    codeHash: String(r.codeHash ?? ""),
+    codeExpiresAt: Number(r.codeExpiresAt ?? 0),
+    codeAttempts: Number(r.codeAttempts ?? 0),
+    lastSentAt: Number(r.lastSentAt ?? 0),
+    lastMessageId: String(r.lastMessageId ?? ""),
+    lastDeliveryStatus: String(r.lastDeliveryStatus ?? ""),
+    lastKeyword: String(r.lastKeyword ?? ""),
+    lastKeywordAt: Number(r.lastKeywordAt ?? 0),
+    updatedAt: Number(r.updatedAt ?? 0),
+  };
+}
+
 export interface WorkspaceStore {
   /** Returns the stored id, which the backend may assign (Convex does). */
   createAccount(row: AccountRow): Promise<string | void>;
@@ -117,6 +201,19 @@ export interface WorkspaceStore {
   deleteAccount(userId: string): Promise<void>;
   /** Used by the scheduled breach rescan; never returns password hashes. */
   listAccounts(): Promise<{ id: string; email: string }[]>;
+  /** Append one security event for the dashboard history, alerts and score. */
+  logSecurityEvent(row: SecurityEventRow): Promise<void>;
+  securityEventsForUser(userId: string, limit?: number): Promise<SecurityEventRow[]>;
+  breachMonitorsForUser(userId: string): Promise<BreachMonitorRow[]>;
+  createBreachMonitor(row: Omit<BreachMonitorRow, "id">): Promise<string>;
+  updateBreachMonitor(userId: string, id: string, fields: Partial<Omit<BreachMonitorRow, "id" | "userId" | "email">>): Promise<boolean>;
+  removeBreachMonitor(userId: string, id: string): Promise<boolean>;
+  pushSubscriptionsForUser(userId: string): Promise<PushSubscriptionRow[]>;
+  savePushSubscription(row: PushSubscriptionRow): Promise<void>;
+  removePushSubscription(userId: string, endpoint: string): Promise<boolean>;
+  smsSettingsForUser(userId: string): Promise<SmsSettingsRow | null>;
+  saveSmsSettings(row: SmsSettingsRow): Promise<void>;
+  smsSettingsByPhone(phone: string): Promise<SmsSettingsRow[]>;
 }
 
 // ---------- Convex ----------
@@ -261,6 +358,78 @@ class ConvexStore implements WorkspaceStore {
     const rows = await this.read<{ id: string; email: string }[]>("accounts.list", {});
     return rows ?? [];
   }
+  async logSecurityEvent(row: SecurityEventRow) {
+    await this.write("security.event.add", row as unknown as Record<string, unknown>);
+  }
+  async securityEventsForUser(userId: string, limit = 200) {
+    const rows = await this.read<Record<string, unknown>[]>("security.events.list", { userId, limit });
+    return (rows ?? []).map((r) => ({
+      id: String(r.id ?? r._id ?? ""),
+      userId: String(r.userId ?? userId),
+      at: Number(r.at ?? 0),
+      kind: String(r.kind ?? ""),
+      severity: (["info", "good", "warn", "danger"].includes(String(r.severity)) ? r.severity : "info") as SecurityEventRow["severity"],
+      title: String(r.title ?? ""),
+      detail: String(r.detail ?? ""),
+    }));
+  }
+  async breachMonitorsForUser(userId: string) {
+    const rows = await this.read<Record<string, unknown>[]>("breachMonitors.byUser", { userId });
+    return (rows ?? []).map((r) => ({
+      id: String(r.id ?? r._id ?? ""),
+      userId: String(r.userId ?? userId),
+      email: String(r.email ?? ""),
+      verified: Boolean(r.verified),
+      method: String(r.method ?? "email_code"),
+      codeHash: String(r.codeHash ?? ""),
+      codeExpiresAt: Number(r.codeExpiresAt ?? 0),
+      codeAttempts: Number(r.codeAttempts ?? 0),
+      createdAt: Number(r.createdAt ?? 0),
+      verifiedAt: Number(r.verifiedAt ?? 0),
+      lastCheckedAt: Number(r.lastCheckedAt ?? 0),
+      verdict: String(r.verdict ?? ""),
+      breaches: Array.isArray(r.breaches) ? (r.breaches as BreachMonitorRow["breaches"]) : [],
+      lastAlertAt: Number(r.lastAlertAt ?? 0),
+    }));
+  }
+  createBreachMonitor(row: Omit<BreachMonitorRow, "id">) {
+    return this.write<string>("breachMonitor.create", row as unknown as Record<string, unknown>);
+  }
+  updateBreachMonitor(userId: string, id: string, fields: Partial<Omit<BreachMonitorRow, "id" | "userId" | "email">>) {
+    return this.write<boolean>("breachMonitor.update", { userId, id, ...fields });
+  }
+  removeBreachMonitor(userId: string, id: string) {
+    return this.write<boolean>("breachMonitor.remove", { userId, id });
+  }
+  async pushSubscriptionsForUser(userId: string) {
+    const rows = await this.read<Record<string, unknown>[]>("push.byUser", { userId });
+    return (rows ?? []).map((r) => ({
+      id: String(r.id ?? r._id ?? ""),
+      userId: String(r.userId ?? userId),
+      endpoint: String(r.endpoint ?? ""),
+      p256dh: String(r.p256dh ?? ""),
+      auth: String(r.auth ?? ""),
+      createdAt: Number(r.createdAt ?? 0),
+      userAgent: typeof r.userAgent === "string" ? r.userAgent : undefined,
+    }));
+  }
+  async savePushSubscription(row: PushSubscriptionRow) {
+    await this.write("push.subscribe", row as unknown as Record<string, unknown>);
+  }
+  removePushSubscription(userId: string, endpoint: string) {
+    return this.write<boolean>("push.unsubscribe", { userId, endpoint });
+  }
+  async smsSettingsForUser(userId: string) {
+    const row = await this.read<Record<string, unknown> | null>("sms.byUser", { userId });
+    return row ? smsRowFrom(row, userId) : null;
+  }
+  async saveSmsSettings(row: SmsSettingsRow) {
+    await this.write("sms.save", row as unknown as Record<string, unknown>);
+  }
+  async smsSettingsByPhone(phone: string) {
+    const rows = await this.read<Record<string, unknown>[]>("sms.byPhone", { phone });
+    return (rows ?? []).map((r) => smsRowFrom(r, String(r.userId ?? "")));
+  }
 }
 
 // ---------- memory ----------
@@ -277,7 +446,12 @@ export function createMemoryStore(): WorkspaceStore {
   const senders = new Map<string, { seen: number; firstSeenAt: number }>();
   const copilot = new Map<string, string>();
   const entitlements = new Map<string, EntitlementRow>(); // by paypalOrderId
+  const securityEvents: SecurityEventRow[] = [];
+  const breachMonitors = new Map<string, BreachMonitorRow>(); // by id
+  const pushSubs = new Map<string, PushSubscriptionRow>(); // by endpoint
+  const smsSettings = new Map<string, SmsSettingsRow>(); // by userId
   const time = () => Date.now();
+  let monitorSeq = 0;
 
   return {
     async createAccount(row) {
@@ -407,9 +581,65 @@ export function createMemoryStore(): WorkspaceStore {
       copilot.delete(userId);
       for (const [key, row] of entitlements) if (row.userId === userId) entitlements.delete(key);
       for (const key of [...senders.keys()]) if (key.startsWith(`${userId}:`)) senders.delete(key);
+      for (let i = securityEvents.length - 1; i >= 0; i--) if (securityEvents[i]!.userId === userId) securityEvents.splice(i, 1);
+      for (const [id, row] of breachMonitors) if (row.userId === userId) breachMonitors.delete(id);
+      for (const [key, row] of pushSubs) if (row.userId === userId) pushSubs.delete(key);
+      smsSettings.delete(userId);
     },
     async listAccounts() {
       return [...accountsById.values()].map((a) => ({ id: a.id, email: a.email }));
+    },
+    async logSecurityEvent(row) {
+      securityEvents.push({ ...row, at: row.at || time() });
+      // Bound memory: keep the newest 2000 events.
+      if (securityEvents.length > 2000) securityEvents.splice(0, securityEvents.length - 2000);
+    },
+    async securityEventsForUser(userId, limit = 200) {
+      return securityEvents
+        .filter((e) => e.userId === userId)
+        .sort((a, b) => b.at - a.at)
+        .slice(0, limit)
+        .map((e) => ({ ...e }));
+    },
+    async breachMonitorsForUser(userId) {
+      return [...breachMonitors.values()].filter((m) => m.userId === userId).map((m) => ({ ...m, breaches: [...m.breaches] }));
+    },
+    async createBreachMonitor(row) {
+      const id = `bm_${++monitorSeq}_${crypto.randomUUID().slice(0, 8)}`;
+      breachMonitors.set(id, { ...row, id, breaches: [...row.breaches] });
+      return id;
+    },
+    async updateBreachMonitor(userId, id, fields) {
+      const row = breachMonitors.get(id);
+      if (!row || row.userId !== userId) return false;
+      breachMonitors.set(id, { ...row, ...fields, breaches: fields.breaches ? [...fields.breaches] : row.breaches });
+      return true;
+    },
+    async removeBreachMonitor(userId, id) {
+      const row = breachMonitors.get(id);
+      if (!row || row.userId !== userId) return false;
+      return breachMonitors.delete(id);
+    },
+    async pushSubscriptionsForUser(userId) {
+      return [...pushSubs.values()].filter((s) => s.userId === userId);
+    },
+    async savePushSubscription(row) {
+      pushSubs.set(row.endpoint, { ...row });
+    },
+    async removePushSubscription(userId, endpoint) {
+      const row = pushSubs.get(endpoint);
+      if (!row || row.userId !== userId) return false;
+      return pushSubs.delete(endpoint);
+    },
+    async smsSettingsForUser(userId) {
+      const row = smsSettings.get(userId);
+      return row ? { ...row } : null;
+    },
+    async saveSmsSettings(row) {
+      smsSettings.set(row.userId, { ...row });
+    },
+    async smsSettingsByPhone(phone) {
+      return [...smsSettings.values()].filter((s) => s.phone === phone).map((s) => ({ ...s }));
     },
   };
 }

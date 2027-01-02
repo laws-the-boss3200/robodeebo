@@ -7,6 +7,10 @@ import { domainFromAddress } from "../mail/sender";
 import { openToken, sealToken } from "../mail/tokens";
 import type { StoredMessage } from "../mail/types";
 import type { WorkspaceStore } from "./store";
+import { recordSecurityEvent } from "../security/events";
+import { sendPushToUser } from "../security/push";
+import { gmailPushPayload } from "../security/push-payload";
+import { sendSmsAlertToUser } from "../security/sms-send";
 
 // Connects the inbox to the scanner: pull new mail, verify it, store metadata
 // only, and keep the activity log honest about what happened.
@@ -114,6 +118,34 @@ export async function syncMailbox(input: {
 
   if (fresh.length > 0) await store.saveMessages(userId, fresh);
   result.scanned = fresh.length;
+
+  // Security dashboard history, alerts and phone push for Gmail guard findings.
+  for (const stored of fresh) {
+    if (stored.quarantined) {
+      await recordSecurityEvent(store, {
+        userId,
+        at: now,
+        kind: "gmail.flagged",
+        severity: "danger",
+        title: "Dangerous email held",
+        detail: `A message from ${stored.fromDomain || "an unknown sender"} was held at the door.`,
+      });
+    } else {
+      await recordSecurityEvent(store, {
+        userId,
+        at: now,
+        kind: "gmail.cleared",
+        severity: "good",
+        title: "Email cleared at the door",
+        detail: "A message passed the sender and link checks.",
+      });
+    }
+  }
+  if (result.quarantined > 0) {
+    const domain = fresh.find((m) => m.quarantined)?.fromDomain;
+    await sendPushToUser({ store, userId, payload: gmailPushPayload({ count: result.quarantined, senderDomain: domain }) });
+    await sendSmsAlertToUser({ store, userId, kind: "gmail", count: result.quarantined, now });
+  }
   await store.setMailAccount({ ...mail, sealedAccess, lastSyncAt: now });
   await store.logActivity({
     id: crypto.randomUUID(),

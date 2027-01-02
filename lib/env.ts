@@ -33,6 +33,12 @@ export const envSchema = z
     HIBP_API_KEY: optionalStr,
     VIRUSTOTAL_API_KEY: optionalStr,
     CRON_SECRET: optionalStr,
+    // Web Push (VAPID). Generate with `npx web-push generate-vapid-keys`.
+    VAPID_PUBLIC_KEY: optionalStr,
+    VAPID_PRIVATE_KEY: optionalStr,
+    VAPID_SUBJECT: optionalStr,
+    // [convex] Public site origin; the daily Convex cron calls it to send push.
+    APP_ORIGIN: optionalUrl,
 
     // PayPal (server-only; the secret must never reach the browser)
     PAYPAL_ENV: z.enum(["sandbox", "live"]).default("sandbox"),

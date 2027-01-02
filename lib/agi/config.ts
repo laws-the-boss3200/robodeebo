@@ -51,6 +51,8 @@ export const channelSchema = z.object({
   kind: z.enum(["email", "webhook", "digest"]),
   targetEnv: envName,
   description: z.string().min(1),
+  // Optional fixed address used when targetEnv is unset (the owner-email channel).
+  defaultTo: z.string().email().optional(),
 });
 
 export const tierSchema = z.object({

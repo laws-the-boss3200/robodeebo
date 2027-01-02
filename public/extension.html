@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Robo Deebo for Chrome and Edge · Install the extension</title>
+  <meta name="description" content="Robo Deebo's browser extension badges links Safe, Caution or Avoid and warns you before a dangerous site opens. Download it and install it in Chrome or Edge." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="canonical" href="https://www.robodeebo.online/extension" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://www.robodeebo.online/extension" />
+  <meta property="og:site_name" content="Robo Deebo" />
+  <meta property="og:title" content="Robo Deebo for Chrome and Edge" />
+  <meta property="og:description" content="Badges on every link and a warning before dangerous sites open. Only link addresses are checked." />
+</head>
+<body>
+  <header class="nav">
+    <a class="brand" href="/">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 64 64" width="22" height="22"><rect x="8" y="14" width="48" height="40" rx="13" fill="#3d4354"/><rect x="4" y="26" width="6" height="14" rx="3" fill="#2f3542"/><rect x="54" y="26" width="6" height="14" rx="3" fill="#2f3542"/><rect x="30" y="4" width="4" height="10" rx="2" fill="#2f3542"/><circle cx="32" cy="6" r="4" fill="#B08D3C"/><rect x="15" y="24" width="34" height="14" rx="7" fill="#0b0d12"/><circle cx="24.5" cy="31" r="3.2" fill="#B08D3C"/><circle cx="39.5" cy="31" r="3.2" fill="#B08D3C"/><rect x="24" y="44" width="16" height="3" rx="1.5" fill="#2a2e3a"/></svg></span>
+      <span class="brand-name">ROBO DEEBO</span>
+    </a>
+    <nav class="nav-links" aria-label="Main">
+      <a href="/">Home</a>
+      <a href="/threat-engine">Threat engine</a>
+      <a href="/ecosystem">Ecosystem</a>
+      <a href="/dashboard">Dashboard</a>
+      <a href="/login">Log in</a>
+      <a href="/signup">Sign up</a>
+    </nav>
+  </header>
+
+  <main class="section" id="top">
+    <div class="wrap narrow">
+      <p class="eyebrow">BROWSER EXTENSION</p>
+      <h1>Robo Deebo for Chrome and Edge</h1>
+      <p class="section-lead">Stop pasting links. The extension checks them for you.</p>
+
+      <ul>
+        <li><strong>Badges on every link.</strong> Links on the pages you visit, Gmail included, get a green Safe, yellow Caution or red Avoid badge. Hover a badge to see the reasons.</li>
+        <li><strong>A warning before bad sites.</strong> Open a link rated Avoid and Deebo shows a full-page warning with the reasons, a Go back button, and Proceed anyway if you're sure.</li>
+        <li><strong>Scan this page.</strong> One click in the toolbar checks the page you're on and every link on it.</li>
+        <li><strong>Auto-block (Pro).</strong> Avoid sites are blocked outright, with no way through. It needs an active Robo Deebo Pro pass on your signed-in account.</li>
+      </ul>
+
+      <h2>Chrome Web Store</h2>
+      <p>The Chrome Web Store listing is coming. It isn't published yet, so for now you can install the extension by hand with the download below. It's the same code that will go to the store.</p>
+
+      <p><a class="btn btn-primary" href="/downloads/robodeebo-extension.zip" download>Download the extension (.zip)</a></p>
+
+      <h2>Install it in Chrome</h2>
+      <ol>
+        <li>Download the .zip above and unzip it. You'll get a folder with a file called <code>manifest.json</code> inside.</li>
+        <li>Open a new tab and go to <code>chrome://extensions</code>.</li>
+        <li>Turn on <strong>Developer mode</strong> (top right).</li>
+        <li>Click <strong>Load unpacked</strong> and pick the unzipped folder.</li>
+        <li>Click the puzzle-piece icon in the toolbar and pin Robo Deebo so the button is always there.</li>
+        <li>Reload any tabs that were already open so their links get badges.</li>
+      </ol>
+
+      <h2>Install it in Microsoft Edge</h2>
+      <ol>
+        <li>Download the .zip above and unzip it.</li>
+        <li>Go to <code>edge://extensions</code>.</li>
+        <li>Turn on <strong>Developer mode</strong> (left side).</li>
+        <li>Click <strong>Load unpacked</strong> and pick the unzipped folder.</li>
+      </ol>
+      <p class="muted">Keep the unzipped folder where it is. The browser loads the extension from it, so deleting the folder removes the extension. A hand-installed extension doesn't update itself: download it again to get a newer version.</p>
+
+      <h2>What it sends</h2>
+      <p>Only web addresses: the links it badges and the pages you open, sent to the Robo Deebo scanner at www.robodeebo.online. Never page text, never your mail. Verdicts are cached on your computer so the same link isn't checked twice. The full details are in the <a href="/privacy#extension">privacy policy</a>.</p>
+
+      <h2>Permissions it asks for</h2>
+      <ul>
+        <li><strong>Read and change data on the websites you visit:</strong> needed to find links on a page and draw badges next to them.</li>
+        <li><strong>Read your browsing history (navigation):</strong> needed to check a page's address as it opens so an Avoid site can be stopped. Addresses aren't stored anywhere except the verdict cache on your computer.</li>
+        <li><strong>Storage:</strong> keeps the verdict cache and your auto-block setting on your computer.</li>
+      </ul>
+
+      <p class="muted" style="margin-top:32px"><a href="/">← Back to Robo Deebo</a></p>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer-bottom">
+      <span>Robo Deebo. All rights reserved.</span>
+      <a href="/privacy">Privacy Policy</a>
+    </div>
+  </footer>
+</body>
+</html>

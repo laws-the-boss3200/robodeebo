@@ -47,6 +47,104 @@ h1, h2, h3, h4 {
     background-size: 160px 160px;
     background-blend-mode: soft-light;
   }
+
+  /* Brand mark: the visor crop of the approved helmet image, same as the live site header. */
+  .brand-visor {
+    width: 28px;
+    height: 28px;
+    border-radius: 9999px;
+    background-image: url("/img/IMG_1887-400.webp");
+    background-repeat: no-repeat;
+    background-size: 460% auto;
+    background-position: 50% 33%;
+    border: 1px solid rgba(176, 82, 102, 0.5);
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6);
+    flex: 0 0 auto;
+  }
+}
+
+/* Cop character backdrop for the security app pages: same hero image, crop,
+   overlay and fade as the live site hero, with the mobile values from scan.css. */
+.cop-bg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 620px;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+.cop-bg picture,
+.cop-bg img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.cop-bg img {
+  object-fit: cover;
+  object-position: 74% 24%;
+  opacity: 0.55;
+}
+.cop-bg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgba(10, 10, 11, 0.99) 0%, rgba(10, 10, 11, 0.95) 36%, rgba(10, 10, 11, 0.62) 66%, rgba(10, 10, 11, 0.3) 100%),
+    linear-gradient(0deg, #0a0a0b 0%, rgba(10, 10, 11, 0) 34%);
+}
+.cop-frame {
+  position: relative;
+  isolation: isolate;
+}
+@media (max-width: 900px) {
+  .cop-bg { height: 520px; }
+  .cop-bg img { object-position: 72% 18%; opacity: 0.42; }
+  .cop-bg::after {
+    background:
+      linear-gradient(90deg, rgba(10, 10, 11, 0.98) 0%, rgba(10, 10, 11, 0.9) 60%, rgba(10, 10, 11, 0.72) 100%),
+      linear-gradient(0deg, #0a0a0b 0%, rgba(10, 10, 11, 0) 40%);
+  }
+}
+
+/* On phones the page cards fill the width, so the cop gets his own hero band
+   under the navigation: the live hero image, head and shoulders, faded into the page. */
+.cop-band { display: none; }
+@media (max-width: 640px) {
+  .cop-bg { display: none; }
+  .cop-band {
+    display: block;
+    position: relative;
+    height: 168px;
+    overflow: hidden;
+    background: #0a0a0b;
+    border-bottom: 1px solid rgba(176, 141, 60, 0.3);
+    pointer-events: none;
+  }
+  .cop-band picture,
+  .cop-band img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .cop-band img {
+    object-fit: cover;
+    object-position: 50% 0%;
+    opacity: 0.85;
+  }
+  .cop-band::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(90deg, rgba(10, 10, 11, 0.94) 0%, rgba(10, 10, 11, 0.6) 34%, rgba(10, 10, 11, 0.08) 72%),
+      linear-gradient(0deg, #0a0a0b 0%, rgba(10, 10, 11, 0) 42%);
+  }
 }
 
 /* Inputs inherit the matte look and keep a gold focus ring instead of a glow. */

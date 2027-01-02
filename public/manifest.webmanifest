@@ -1,0 +1,25 @@
+{
+  "name": "Robo Deebo · Security",
+  "short_name": "Robo Deebo",
+  "description": "Security score, breach alerts, password leak check, QR and file scanner, website check and browser link guard.",
+  "id": "/security",
+  "start_url": "/security",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0A0A0B",
+  "theme_color": "#0A0A0B",
+  "categories": ["security", "utilities"],
+  "icons": [
+    { "src": "/icons/icon-32.png", "sizes": "32x32", "type": "image/png" },
+    { "src": "/icons/icon-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Breach alerts", "url": "/security/breach", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Password check", "url": "/security/password", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "QR scanner", "url": "/security/qr", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Website check", "url": "/security/website", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

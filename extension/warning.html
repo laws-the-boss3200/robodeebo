@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Robo Deebo stopped this site</title>
+  <link rel="stylesheet" href="ui.css" />
+  <link rel="stylesheet" href="warning.css" />
+</head>
+<body>
+  <div class="visor-line"></div>
+  <main class="wrap">
+    <div class="brand"><span class="helmet" aria-hidden="true"></span>ROBO DEEBO</div>
+    <p class="eyebrow">NOT GETTING IN</p>
+    <h1 id="title">Robo Deebo stopped this site.</h1>
+    <p class="lead">It was rated <span class="chip chip-avoid">&#x2715; Avoid</span>. Don't open it, and don't enter anything on it.</p>
+    <div class="card">
+      <p class="label">Address</p>
+      <p id="url" class="url"></p>
+      <p class="label">Why</p>
+      <ul id="reasons" class="reasons"></ul>
+    </div>
+    <p id="blocked-note" class="blocked" hidden>Auto-block is on, so this site stays blocked. Turn it off in the Robo Deebo popup if you need to get through.</p>
+    <div class="actions">
+      <button id="back" class="btn btn-primary" type="button">Go back</button>
+      <button id="proceed" class="btn" type="button">Proceed anyway</button>
+    </div>
+    <p id="error" class="muted" hidden></p>
+    <p class="muted small">If you already entered a password on this site, change it now.</p>
+  </main>
+  <script src="config.js"></script>
+  <script src="lib/core.js"></script>
+  <script src="warning.js"></script>
+</body>
+</html>

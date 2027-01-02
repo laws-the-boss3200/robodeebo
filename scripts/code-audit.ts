@@ -27,6 +27,13 @@ const SECRET_PATTERNS: [string, RegExp][] = [
   ["OpenAI key", /sk-(proj-)?[A-Za-z0-9_-]{32,}/],
 ];
 
+// A mutating route is guarded when it parses JSON through readJson() or reads the
+// raw body itself (for signature checks) while enforcing a MAX_*BYTES limit with a 413.
+export function mutatingRouteEnforcesBodyLimit(source: string): boolean {
+  if (/readJson\(/.test(source)) return true;
+  return /\.(text|arrayBuffer)\(\)/.test(source) && /\bMAX_[A-Z0-9_]*BYTES\b/.test(source) && /\b413\b/.test(source);
+}
+
 export function runCodeAudit(): Check[] {
   const files = walk(ROOT);
   const checks: Check[] = [];
@@ -44,7 +51,7 @@ export function runCodeAudit(): Check[] {
   const unguarded = routes.filter((f) => {
     const s = src(f);
     const mutates = /export (async function|function|\{[^}]*handle as) ?(POST|PUT|PATCH|DELETE)/.test(s) || /handle as (POST|PUT|PATCH|DELETE)/.test(s);
-    return mutates && !/readJson\(/.test(s);
+    return mutates && !mutatingRouteEnforcesBodyLimit(s);
   }).map(rel);
   checks.push({ name: "Mutating routes enforce body size limits", passed: unguarded.length === 0, detail: unguarded.join(", ") || `${routes.length} routes checked` });
 
