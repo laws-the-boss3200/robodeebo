@@ -541,6 +541,34 @@ describe("text alert API routes", () => {
 });
 
 describe("POST /api/sms/webhook", () => {
+  it("rejects an oversized content-length before reading the body", async () => {
+    const req = new NextRequest("http://localhost/api/sms/webhook", {
+      method: "POST",
+      headers: { "content-type": "application/json", "content-length": String(64 * 1024 + 1), "x-real-ip": ip() },
+      body: "{}",
+    });
+    const textSpy = vi.spyOn(req, "text");
+    const res = await smsWebhookPOST(req);
+    expect(res.status).toBe(413);
+    expect(await res.json()).toEqual({ ok: false, error: "payload too large" });
+    expect(textSpy).not.toHaveBeenCalled();
+  });
+
+  it("rejects a body whose real byte length is over the limit even when content-length is not", async () => {
+    // Each "é" is 2 UTF-8 bytes: 33_000 chars fit under 64 KiB as characters but not as bytes.
+    const raw = "é".repeat(33_000);
+    expect(raw.length).toBeLessThanOrEqual(64 * 1024);
+    expect(Buffer.byteLength(raw, "utf8")).toBeGreaterThan(64 * 1024);
+    const req = new NextRequest("http://localhost/api/sms/webhook", {
+      method: "POST",
+      headers: { "content-type": "application/json", "content-length": "10", "x-real-ip": ip() },
+      body: raw,
+    });
+    const res = await smsWebhookPOST(req);
+    expect(res.status).toBe(413);
+    expect(await res.json()).toEqual({ ok: false, error: "payload too large" });
+  });
+
   it("refuses unsigned or invalid requests and never trusts the body", async () => {
     const raw = JSON.stringify({ event: "message.delivered", payload: { outbound_number: "+14155551234", message_status: "DELIVERED" } });
     expect((await smsWebhookPOST(webhookReq(raw))).status).toBe(503);

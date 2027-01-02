@@ -27,8 +27,14 @@ function keywordRow(row: SmsSettingsRow, keyword: string, now: number): SmsSetti
  * body is trusted. Handles delivery status updates and STOP-style opt-outs.
  */
 export async function POST(req: NextRequest) {
+  // Reject a declared oversized payload before reading the body at all.
+  const declared = Number(req.headers.get("content-length"));
+  if (Number.isFinite(declared) && declared > MAX_WEBHOOK_BYTES) {
+    return json({ ok: false, error: "payload too large" }, 413);
+  }
   const raw = await req.text();
-  if (raw.length > MAX_WEBHOOK_BYTES) return json({ ok: false, error: "payload too large" }, 413);
+  // Content-length can be absent or understated, so also check the real byte length.
+  if (Buffer.byteLength(raw, "utf8") > MAX_WEBHOOK_BYTES) return json({ ok: false, error: "payload too large" }, 413);
 
   const config = smsConfigFromEnv(process.env);
   const secret = config?.webhookSecret ?? (process.env.SENT_DM_WEBHOOK_SECRET ?? "").trim();
