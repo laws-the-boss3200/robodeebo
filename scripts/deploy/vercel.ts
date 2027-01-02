@@ -100,6 +100,43 @@ export async function getAliasDeploymentId(cfg: VercelConfig, alias: string): Pr
   }
 }
 
+function eventText(event: unknown): string | null {
+  if (!event || typeof event !== "object") return null;
+  const e = event as { text?: unknown; payload?: { text?: unknown } };
+  const text = typeof e.text === "string" ? e.text : typeof e.payload?.text === "string" ? e.payload.text : "";
+  return text ? text : null;
+}
+
+/** Remove the API token and any env values that look secret before logging build output. */
+export function redactSecrets(text: string, token: string, env: Record<string, string | undefined> = process.env): string {
+  let out = token ? text.split(token).join("***") : text;
+  for (const [name, value] of Object.entries(env)) {
+    if (!value || value.length < 8 || !/(TOKEN|SECRET|KEY|PASSWORD|PASSWD|CREDENTIAL)/i.test(name)) continue;
+    out = out.split(value).join("***");
+  }
+  return out;
+}
+
+/** Last N lines of a failed deployment's build log, redacted. Never throws. */
+export async function getDeploymentBuildLogTail(cfg: VercelConfig, deploymentId: string, limit = 60): Promise<string[]> {
+  try {
+    const data = await api<unknown>(cfg, "GET", `/v3/deployments/${encodeURIComponent(deploymentId)}/events`, undefined, { builds: "1" });
+    const events: unknown[] = Array.isArray(data)
+      ? data
+      : data && typeof data === "object" && Array.isArray((data as { events?: unknown }).events)
+        ? (data as { events: unknown[] }).events
+        : [];
+    const lines = events
+      .map(eventText)
+      .filter((line): line is string => line !== null)
+      .flatMap((line) => line.split(/\r?\n/));
+    return lines.slice(-limit).map((line) => redactSecrets(line, cfg.token));
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    return [`Could not fetch build events for ${deploymentId}: ${redactSecrets(detail, cfg.token)}`];
+  }
+}
+
 export async function waitForDeploymentReady(
   cfg: VercelConfig,
   deploymentId: string,
@@ -118,6 +155,11 @@ export async function waitForDeploymentReady(
     }
     if (state === "READY") return dep;
     if (state === "ERROR" || state === "CANCELED") {
+      const tail = await getDeploymentBuildLogTail(cfg, deploymentId, 60);
+      if (tail.length) {
+        opts.log?.(`Last ${tail.length} build log line(s) for ${deploymentId}:`);
+        for (const line of tail) opts.log?.(line);
+      }
       throw new Error(`Production deployment ${deploymentId} ended in state ${state}${dep.errorMessage ? `: ${dep.errorMessage}` : ""}. Live production was not changed.`);
     }
     if (Date.now() > deadline) throw new Error(`Timed out waiting for deployment ${deploymentId} to become READY (last state ${state}).`);

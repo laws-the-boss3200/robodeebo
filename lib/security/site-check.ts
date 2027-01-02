@@ -4,10 +4,10 @@
 // after DNS and on every redirect), with a timeout, a redirect cap and a
 // redirect loop guard. A source that cannot answer is reported as such.
 
-import { domainOf, hostOf } from "@/lib/mail/urls";
-import { checkSafeBrowsing } from "@/lib/mail/reputation";
-import { checkTls, type TlsInfo } from "@/lib/scan/tls";
-import { lookupWhois, type WhoisInfo } from "@/lib/scan/whois";
+import { domainOf, hostOf } from "../mail/urls";
+import { checkSafeBrowsing } from "../mail/reputation";
+import { checkTls, type TlsInfo } from "../scan/tls";
+import { lookupWhois, type WhoisInfo } from "../scan/whois";
 import { resolvePublicHost, isPublicHostname, type DnsLookup } from "./ssrf";
 import { gradeSecurityHeaders, headerFixes, type HeaderReport } from "./site-headers";
 
